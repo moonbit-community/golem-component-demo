@@ -1,0 +1,11 @@
+import {
+  "moonbit-community/golem_demo/gen/interface/golem/agent/guest",
+}
+
+warnings = "-44"
+
+pkgtype(kind: "foreign_library")
+
+options(
+  link: { "wasm": { "export-memory-name": "memory", "heap-start-address": 16 } },
+)

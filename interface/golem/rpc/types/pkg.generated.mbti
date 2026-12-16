@@ -1,123 +1,174 @@
-// Generated using `moon info`, DON'T EDIT IT
-package "peter-jerry-ye/golem/interface/golem/rpc/types"
+// Generated file, DON'T EDIT IT
+package "moonbit-community/golem_demo/interface/golem/rpc/types"
 
-import(
-  "peter-jerry-ye/golem/interface/wasi/clocks/wallClock"
-  "peter-jerry-ye/golem/interface/wasi/io/poll"
-)
+import {
+  "moonbit-community/golem_demo/interface/wasi/clocks/wall-clock",
+  "moonbit-community/golem_demo/interface/wasi/io/poll",
+  "moonbitlang/core/debug",
+}
 
 // Values
-fn parse_uuid(String) -> Result[Uuid, String]
+pub fn parse_uuid(String) -> Result[Uuid, String]
 
-fn uuid_to_string(Uuid) -> String
+pub fn uuid_to_string(Uuid) -> String
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror RpcError {
   ProtocolError(String)
   Denied(String)
   NotFound(String)
   RemoteInternalError(String)
 }
-impl Eq for RpcError
-impl Show for RpcError
+#deprecated
+pub fn RpcError::equal(Self, Self) -> Bool
+#deprecated
+pub fn RpcError::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn RpcError::to_repr(Self) -> @debug.Repr
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub(all) struct AgentId {
   component_id : ComponentId
   agent_id : String
 }
-impl Eq for AgentId
-impl Show for AgentId
-
-pub(all) struct CancellationToken(Int)
-fn CancellationToken::cancel(Self) -> Unit
-fn CancellationToken::drop(Self) -> Unit
 #deprecated
-fn CancellationToken::inner(Self) -> Int
-impl Eq for CancellationToken
-impl Show for CancellationToken
+pub fn AgentId::equal(Self, Self) -> Bool
+#deprecated
+pub fn AgentId::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn AgentId::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
+pub(all) struct CancellationToken(Int32)
+pub fn CancellationToken::cancel(Self) -> Unit
+pub fn CancellationToken::drop(Self) -> Unit
+#deprecated
+pub fn CancellationToken::equal(Self, Self) -> Bool
+#deprecated
+pub fn CancellationToken::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn CancellationToken::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
 pub(all) struct ComponentId {
   uuid : Uuid
 }
-impl Eq for ComponentId
-impl Show for ComponentId
-
-pub(all) struct FutureInvokeResult(Int)
-fn FutureInvokeResult::drop(Self) -> Unit
-fn FutureInvokeResult::get(Self) -> Result[WitValue, RpcError]?
 #deprecated
-fn FutureInvokeResult::inner(Self) -> Int
-fn FutureInvokeResult::subscribe(Self) -> @poll.Pollable
-impl Eq for FutureInvokeResult
-impl Show for FutureInvokeResult
+pub fn ComponentId::equal(Self, Self) -> Bool
+#deprecated
+pub fn ComponentId::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn ComponentId::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
+pub(all) struct FutureInvokeResult(Int32)
+pub fn FutureInvokeResult::drop(Self) -> Unit
+#deprecated
+pub fn FutureInvokeResult::equal(Self, Self) -> Bool
+pub fn FutureInvokeResult::get(Self) -> Result[WitValue, RpcError]?
+#deprecated
+pub fn FutureInvokeResult::not_equal(Self, Self) -> Bool
+pub fn FutureInvokeResult::subscribe(Self) -> @poll.Pollable
+#deprecated
+pub fn FutureInvokeResult::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
 pub(all) struct NamedWitTypeNode {
   name : String?
   owner : String?
   type_ : WitTypeNode
 }
-impl Eq for NamedWitTypeNode
-impl Show for NamedWitTypeNode
+#deprecated
+pub fn NamedWitTypeNode::equal(Self, Self) -> Bool
+#deprecated
+pub fn NamedWitTypeNode::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn NamedWitTypeNode::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum ResourceMode {
   OWNED
   BORROWED
 }
-fn ResourceMode::from(Int) -> Self
-fn ResourceMode::ordinal(Self) -> Int
-impl Eq for ResourceMode
-impl Show for ResourceMode
+#deprecated
+pub fn ResourceMode::equal(Self, Self) -> Bool
+pub fn ResourceMode::from(Int32) -> Self
+#deprecated
+pub fn ResourceMode::not_equal(Self, Self) -> Bool
+pub fn ResourceMode::ordinal(Self) -> Int32
+#deprecated
+pub fn ResourceMode::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct Uri {
   value : String
 }
-impl Eq for Uri
-impl Show for Uri
+#deprecated
+pub fn Uri::equal(Self, Self) -> Bool
+#deprecated
+pub fn Uri::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn Uri::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct Uuid {
   high_bits : UInt64
   low_bits : UInt64
 }
-impl Eq for Uuid
-impl Show for Uuid
+#deprecated
+pub fn Uuid::equal(Self, Self) -> Bool
+#deprecated
+pub fn Uuid::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn Uuid::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct ValueAndType {
   value : WitValue
   typ : WitType
 }
-impl Eq for ValueAndType
-impl Show for ValueAndType
-
-pub(all) struct WasmRpc(Int)
-fn WasmRpc::async_invoke_and_await(Self, String, Array[WitValue]) -> FutureInvokeResult
-fn WasmRpc::drop(Self) -> Unit
 #deprecated
-fn WasmRpc::inner(Self) -> Int
-fn WasmRpc::invoke(Self, String, Array[WitValue]) -> Result[Unit, RpcError]
-fn WasmRpc::invoke_and_await(Self, String, Array[WitValue]) -> Result[WitValue, RpcError]
-fn WasmRpc::schedule_cancelable_invocation(Self, @wallClock.Datetime, String, Array[WitValue]) -> CancellationToken
-fn WasmRpc::schedule_invocation(Self, @wallClock.Datetime, String, Array[WitValue]) -> Unit
-fn WasmRpc::wasm_rpc(AgentId) -> Self
-impl Eq for WasmRpc
-impl Show for WasmRpc
+pub fn ValueAndType::equal(Self, Self) -> Bool
+#deprecated
+pub fn ValueAndType::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn ValueAndType::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
+pub(all) struct WasmRpc(Int32)
+pub fn WasmRpc::async_invoke_and_await(Self, String, Array[WitValue]) -> FutureInvokeResult
+pub fn WasmRpc::drop(Self) -> Unit
+#deprecated
+pub fn WasmRpc::equal(Self, Self) -> Bool
+pub fn WasmRpc::invoke(Self, String, Array[WitValue]) -> Result[Unit, RpcError]
+pub fn WasmRpc::invoke_and_await(Self, String, Array[WitValue]) -> Result[WitValue, RpcError]
+#deprecated
+pub fn WasmRpc::not_equal(Self, Self) -> Bool
+pub fn WasmRpc::schedule_cancelable_invocation(Self, @wall-clock.Datetime, String, Array[WitValue]) -> CancellationToken
+pub fn WasmRpc::schedule_invocation(Self, @wall-clock.Datetime, String, Array[WitValue]) -> Unit
+#deprecated
+pub fn WasmRpc::to_repr(Self) -> @debug.Repr
+pub fn WasmRpc::wasm_rpc(AgentId) -> Self
+
+#derive(Eq, @debug.Debug)
 pub(all) enum WitNode {
-  RecordValue(Array[Int])
-  VariantValue((UInt, Int?))
-  EnumValue(UInt)
+  RecordValue(Array[Int32])
+  VariantValue((UInt32, Int32?))
+  EnumValue(UInt32)
   FlagsValue(Array[Bool])
-  TupleValue(Array[Int])
-  ListValue(Array[Int])
-  OptionValue(Int?)
-  ResultValue(Result[Int?, Int?])
+  TupleValue(Array[Int32])
+  ListValue(Array[Int32])
+  OptionValue(Int32?)
+  ResultValue(Result[Int32?, Int32?])
   PrimU8(Byte)
-  PrimU16(UInt)
-  PrimU32(UInt)
+  PrimU16(UInt32)
+  PrimU32(UInt32)
   PrimU64(UInt64)
-  PrimS8(Int)
-  PrimS16(Int)
-  PrimS32(Int)
+  PrimS8(Int32)
+  PrimS16(Int32)
+  PrimS32(Int32)
   PrimS64(Int64)
   PrimFloat32(Float)
   PrimFloat64(Double)
@@ -126,24 +177,34 @@ pub(all) enum WitNode {
   PrimString(String)
   Handle((Uri, UInt64))
 }
-impl Eq for WitNode
-impl Show for WitNode
+#deprecated
+pub fn WitNode::equal(Self, Self) -> Bool
+#deprecated
+pub fn WitNode::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn WitNode::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct WitType {
   nodes : Array[NamedWitTypeNode]
 }
-impl Eq for WitType
-impl Show for WitType
+#deprecated
+pub fn WitType::equal(Self, Self) -> Bool
+#deprecated
+pub fn WitType::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn WitType::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum WitTypeNode {
-  RecordType(Array[(String, Int)])
-  VariantType(Array[(String, Int?)])
+  RecordType(Array[(String, Int32)])
+  VariantType(Array[(String, Int32?)])
   EnumType(Array[String])
   FlagsType(Array[String])
-  TupleType(Array[Int])
-  ListType(Int)
-  OptionType(Int)
-  ResultType((Int?, Int?))
+  TupleType(Array[Int32])
+  ListType(Int32)
+  OptionType(Int32)
+  ResultType((Int32?, Int32?))
   PrimU8Type
   PrimU16Type
   PrimU32Type
@@ -159,16 +220,24 @@ pub(all) enum WitTypeNode {
   PrimStringType
   HandleType((UInt64, ResourceMode))
 }
-impl Eq for WitTypeNode
-impl Show for WitTypeNode
+#deprecated
+pub fn WitTypeNode::equal(Self, Self) -> Bool
+#deprecated
+pub fn WitTypeNode::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn WitTypeNode::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct WitValue {
   nodes : Array[WitNode]
 }
-impl Eq for WitValue
-impl Show for WitValue
+#deprecated
+pub fn WitValue::equal(Self, Self) -> Bool
+#deprecated
+pub fn WitValue::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn WitValue::to_repr(Self) -> @debug.Repr
 
 // Type aliases
 
 // Traits
-

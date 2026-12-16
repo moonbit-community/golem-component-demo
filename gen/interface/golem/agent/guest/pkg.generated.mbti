@@ -1,0 +1,23 @@
+// Generated file, DON'T EDIT IT
+package "moonbit-community/golem_demo/gen/interface/golem/agent/guest"
+
+import {
+  "moonbit-community/golem_demo/interface/golem/agent/common",
+}
+
+// Values
+pub fn discover_agent_types() -> Result[Array[@common.AgentType], @common.AgentError]
+
+pub fn get_definition() -> @common.AgentType
+
+pub fn initialize(String, @common.DataValue) -> Result[Unit, @common.AgentError]
+
+pub fn invoke(String, @common.DataValue) -> Result[@common.DataValue, @common.AgentError]
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

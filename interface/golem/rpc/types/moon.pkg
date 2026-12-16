@@ -1,0 +1,6 @@
+import {
+  "moonbit-community/golem_demo/interface/wasi/clocks/wall-clock",
+  "moonbit-community/golem_demo/interface/wasi/io/poll",
+}
+
+warnings = "-44"

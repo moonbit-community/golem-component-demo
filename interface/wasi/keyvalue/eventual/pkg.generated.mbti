@@ -1,19 +1,19 @@
-// Generated using `moon info`, DON'T EDIT IT
-package "peter-jerry-ye/golem/interface/wasi/keyvalue/eventual"
+// Generated file, DON'T EDIT IT
+package "moonbit-community/golem_demo/interface/wasi/keyvalue/eventual"
 
-import(
-  "peter-jerry-ye/golem/interface/wasi/keyvalue/types"
-  "peter-jerry-ye/golem/interface/wasi/keyvalue/wasiKeyvalueError"
-)
+import {
+  "moonbit-community/golem_demo/interface/wasi/keyvalue/types",
+  "moonbit-community/golem_demo/interface/wasi/keyvalue/wasi-keyvalue-error",
+}
 
 // Values
-fn delete(@types.Bucket, String) -> Result[Unit, @wasiKeyvalueError.Error_]
+pub fn delete(@types.Bucket, String) -> Result[Unit, @wasi-keyvalue-error.Error_]
 
-fn exists(@types.Bucket, String) -> Result[Bool, @wasiKeyvalueError.Error_]
+pub fn exists(@types.Bucket, String) -> Result[Bool, @wasi-keyvalue-error.Error_]
 
-fn get(@types.Bucket, String) -> Result[@types.IncomingValue?, @wasiKeyvalueError.Error_]
+pub fn get(@types.Bucket, String) -> Result[@types.IncomingValue?, @wasi-keyvalue-error.Error_]
 
-fn set(@types.Bucket, String, @types.OutgoingValue) -> Result[Unit, @wasiKeyvalueError.Error_]
+pub fn set(@types.Bucket, String, @types.OutgoingValue) -> Result[Unit, @wasi-keyvalue-error.Error_]
 
 // Errors
 
@@ -22,4 +22,3 @@ fn set(@types.Bucket, String, @types.OutgoingValue) -> Result[Unit, @wasiKeyvalu
 // Type aliases
 
 // Traits
-

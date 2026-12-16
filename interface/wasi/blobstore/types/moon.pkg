@@ -1,0 +1,5 @@
+import {
+  "moonbit-community/golem_demo/interface/wasi/io/streams",
+}
+
+warnings = "-44"

@@ -1,58 +1,79 @@
-// Generated using `moon info`, DON'T EDIT IT
-package "peter-jerry-ye/golem/interface/wasi/blobstore/types"
+// Generated file, DON'T EDIT IT
+package "moonbit-community/golem_demo/interface/wasi/blobstore/types"
 
-import(
-  "peter-jerry-ye/golem/interface/wasi/io/streams"
-)
+import {
+  "moonbit-community/golem_demo/interface/wasi/io/streams",
+  "moonbitlang/core/debug",
+}
 
 // Values
 
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub(all) struct ContainerMetadata {
   name : String
   created_at : UInt64
 }
-impl Eq for ContainerMetadata
-impl Show for ContainerMetadata
-
-pub(all) struct IncomingValue(Int)
-fn IncomingValue::drop(Self) -> Unit
-fn IncomingValue::incoming_value_consume_async(Self) -> Result[@streams.InputStream, String]
-fn IncomingValue::incoming_value_consume_sync(Self) -> Result[FixedArray[Byte], String]
 #deprecated
-fn IncomingValue::inner(Self) -> Int
-fn IncomingValue::size(Self) -> UInt64
-impl Eq for IncomingValue
-impl Show for IncomingValue
+pub fn ContainerMetadata::equal(Self, Self) -> Bool
+#deprecated
+pub fn ContainerMetadata::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn ContainerMetadata::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
+pub(all) struct IncomingValue(Int32)
+pub fn IncomingValue::drop(Self) -> Unit
+#deprecated
+pub fn IncomingValue::equal(Self, Self) -> Bool
+pub fn IncomingValue::incoming_value_consume_async(Self) -> Result[@streams.InputStream, String]
+pub fn IncomingValue::incoming_value_consume_sync(Self) -> Result[FixedArray[Byte], String]
+#deprecated
+pub fn IncomingValue::not_equal(Self, Self) -> Bool
+pub fn IncomingValue::size(Self) -> UInt64
+#deprecated
+pub fn IncomingValue::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
 pub(all) struct ObjectId {
   container : String
   object : String
 }
-impl Eq for ObjectId
-impl Show for ObjectId
+#deprecated
+pub fn ObjectId::equal(Self, Self) -> Bool
+#deprecated
+pub fn ObjectId::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn ObjectId::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct ObjectMetadata {
   name : String
   container : String
   created_at : UInt64
   size : UInt64
 }
-impl Eq for ObjectMetadata
-impl Show for ObjectMetadata
-
-pub(all) struct OutgoingValue(Int)
-fn OutgoingValue::drop(Self) -> Unit
 #deprecated
-fn OutgoingValue::inner(Self) -> Int
-fn OutgoingValue::new_outgoing_value() -> Self
-fn OutgoingValue::outgoing_value_write_body(Self) -> Result[@streams.OutputStream, Unit]
-impl Eq for OutgoingValue
-impl Show for OutgoingValue
+pub fn ObjectMetadata::equal(Self, Self) -> Bool
+#deprecated
+pub fn ObjectMetadata::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn ObjectMetadata::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct OutgoingValue(Int32)
+pub fn OutgoingValue::drop(Self) -> Unit
+#deprecated
+pub fn OutgoingValue::equal(Self, Self) -> Bool
+pub fn OutgoingValue::new_outgoing_value() -> Self
+#deprecated
+pub fn OutgoingValue::not_equal(Self, Self) -> Bool
+pub fn OutgoingValue::outgoing_value_write_body(Self) -> Result[@streams.OutputStream, Unit]
+#deprecated
+pub fn OutgoingValue::to_repr(Self) -> @debug.Repr
 
 // Type aliases
 
 // Traits
-

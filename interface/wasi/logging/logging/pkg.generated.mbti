@@ -1,12 +1,17 @@
-// Generated using `moon info`, DON'T EDIT IT
-package "peter-jerry-ye/golem/interface/wasi/logging/logging"
+// Generated file, DON'T EDIT IT
+package "moonbit-community/golem_demo/interface/wasi/logging/logging"
+
+import {
+  "moonbitlang/core/debug",
+}
 
 // Values
-fn log(Level, String, String) -> Unit
+pub fn log(Level, String, String) -> Unit
 
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub(all) enum Level {
   TRACE
   DEBUG
@@ -15,12 +20,15 @@ pub(all) enum Level {
   ERROR
   CRITICAL
 }
-fn Level::from(Int) -> Self
-fn Level::ordinal(Self) -> Int
-impl Eq for Level
-impl Show for Level
+#deprecated
+pub fn Level::equal(Self, Self) -> Bool
+pub fn Level::from(Int32) -> Self
+#deprecated
+pub fn Level::not_equal(Self, Self) -> Bool
+pub fn Level::ordinal(Self) -> Int32
+#deprecated
+pub fn Level::to_repr(Self) -> @debug.Repr
 
 // Type aliases
 
 // Traits
-

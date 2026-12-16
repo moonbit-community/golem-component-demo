@@ -1,0 +1,9 @@
+import {
+  "moonbit-community/golem_demo/interface/golem/api/host",
+  "moonbit-community/golem_demo/interface/golem/api/oplog",
+  "moonbit-community/golem_demo/interface/golem/rpc/types",
+  "moonbit-community/golem_demo/interface/wasi/clocks/wall-clock",
+  "moonbit-community/golem_demo/interface/wasi/io/poll",
+}
+
+warnings = "-44"

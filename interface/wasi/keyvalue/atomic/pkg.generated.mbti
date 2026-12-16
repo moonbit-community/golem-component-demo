@@ -1,15 +1,15 @@
-// Generated using `moon info`, DON'T EDIT IT
-package "peter-jerry-ye/golem/interface/wasi/keyvalue/atomic"
+// Generated file, DON'T EDIT IT
+package "moonbit-community/golem_demo/interface/wasi/keyvalue/atomic"
 
-import(
-  "peter-jerry-ye/golem/interface/wasi/keyvalue/types"
-  "peter-jerry-ye/golem/interface/wasi/keyvalue/wasiKeyvalueError"
-)
+import {
+  "moonbit-community/golem_demo/interface/wasi/keyvalue/types",
+  "moonbit-community/golem_demo/interface/wasi/keyvalue/wasi-keyvalue-error",
+}
 
 // Values
-fn compare_and_swap(@types.Bucket, String, UInt64, UInt64) -> Result[Bool, @wasiKeyvalueError.Error_]
+pub fn compare_and_swap(@types.Bucket, String, UInt64, UInt64) -> Result[Bool, @wasi-keyvalue-error.Error_]
 
-fn increment(@types.Bucket, String, UInt64) -> Result[UInt64, @wasiKeyvalueError.Error_]
+pub fn increment(@types.Bucket, String, UInt64) -> Result[UInt64, @wasi-keyvalue-error.Error_]
 
 // Errors
 
@@ -18,4 +18,3 @@ fn increment(@types.Bucket, String, UInt64) -> Result[UInt64, @wasiKeyvalueError
 // Type aliases
 
 // Traits
-

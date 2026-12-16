@@ -1,0 +1,6 @@
+import {
+  "moonbit-community/golem_demo/interface/wasi/io/streams",
+  "moonbit-community/golem_demo/interface/wasi/keyvalue/wasi-keyvalue-error",
+}
+
+warnings = "-44"

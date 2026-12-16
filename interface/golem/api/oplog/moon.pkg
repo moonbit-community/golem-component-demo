@@ -1,0 +1,8 @@
+import {
+  "moonbit-community/golem_demo/interface/golem/api/context",
+  "moonbit-community/golem_demo/interface/golem/api/host",
+  "moonbit-community/golem_demo/interface/golem/rpc/types",
+  "moonbit-community/golem_demo/interface/wasi/clocks/wall-clock",
+}
+
+warnings = "-44"

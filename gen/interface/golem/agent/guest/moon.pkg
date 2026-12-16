@@ -1,0 +1,6 @@
+import {
+  "moonbit-community/golem_demo/interface/golem/agent/common",
+  "moonbit-community/golem_demo/interface/golem/rpc/types",
+}
+
+warnings = "-44"

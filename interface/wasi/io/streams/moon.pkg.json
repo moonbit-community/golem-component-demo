@@ -1,1 +1,0 @@
-{ "import": [{ "path" : "peter-jerry-ye/golem/ffi", "alias" : "ffi" }, { "path" : "peter-jerry-ye/golem/interface/wasi/io/error", "alias" : "error" }, { "path" : "peter-jerry-ye/golem/interface/wasi/io/poll", "alias" : "poll" }] }

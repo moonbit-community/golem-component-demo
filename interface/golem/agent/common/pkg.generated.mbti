@@ -1,13 +1,15 @@
-// Generated using `moon info`, DON'T EDIT IT
-package "peter-jerry-ye/golem/interface/golem/agent/common"
+// Generated file, DON'T EDIT IT
+package "moonbit-community/golem_demo/interface/golem/agent/common"
 
-import(
-  "peter-jerry-ye/golem/interface/golem/rpc/types"
-)
+import {
+  "moonbit-community/golem_demo/interface/golem/rpc/types",
+  "moonbitlang/core/debug",
+}
 
 // Values
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror AgentError {
   InvalidInput(String)
   InvalidMethod(String)
@@ -15,28 +17,43 @@ pub(all) suberror AgentError {
   InvalidAgentId(String)
   CustomError(@types.ValueAndType)
 }
-impl Eq for AgentError
-impl Show for AgentError
+#deprecated
+pub fn AgentError::equal(Self, Self) -> Bool
+#deprecated
+pub fn AgentError::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn AgentError::to_repr(Self) -> @debug.Repr
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub(all) struct AgentConstructor {
   name : String?
   description : String
   prompt_hint : String?
   input_schema : DataSchema
 }
-impl Eq for AgentConstructor
-impl Show for AgentConstructor
+#deprecated
+pub fn AgentConstructor::equal(Self, Self) -> Bool
+#deprecated
+pub fn AgentConstructor::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn AgentConstructor::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct AgentDependency {
   type_name : String
   description : String?
   constructor_ : AgentConstructor
   methods : Array[AgentMethod]
 }
-impl Eq for AgentDependency
-impl Show for AgentDependency
+#deprecated
+pub fn AgentDependency::equal(Self, Self) -> Bool
+#deprecated
+pub fn AgentDependency::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn AgentDependency::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct AgentMethod {
   name : String
   description : String
@@ -44,9 +61,14 @@ pub(all) struct AgentMethod {
   input_schema : DataSchema
   output_schema : DataSchema
 }
-impl Eq for AgentMethod
-impl Show for AgentMethod
+#deprecated
+pub fn AgentMethod::equal(Self, Self) -> Bool
+#deprecated
+pub fn AgentMethod::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn AgentMethod::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct AgentType {
   type_name : String
   description : String
@@ -54,92 +76,155 @@ pub(all) struct AgentType {
   methods : Array[AgentMethod]
   dependencies : Array[AgentDependency]
 }
-impl Eq for AgentType
-impl Show for AgentType
+#deprecated
+pub fn AgentType::equal(Self, Self) -> Bool
+#deprecated
+pub fn AgentType::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn AgentType::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct BinaryDescriptor {
   restrictions : Array[BinaryType]?
 }
-impl Eq for BinaryDescriptor
-impl Show for BinaryDescriptor
+#deprecated
+pub fn BinaryDescriptor::equal(Self, Self) -> Bool
+#deprecated
+pub fn BinaryDescriptor::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn BinaryDescriptor::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum BinaryReference {
   Url(String)
   Inline(BinarySource)
 }
-impl Eq for BinaryReference
-impl Show for BinaryReference
+#deprecated
+pub fn BinaryReference::equal(Self, Self) -> Bool
+#deprecated
+pub fn BinaryReference::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn BinaryReference::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct BinarySource {
   data : FixedArray[Byte]
   binary_type : BinaryType
 }
-impl Eq for BinarySource
-impl Show for BinarySource
+#deprecated
+pub fn BinarySource::equal(Self, Self) -> Bool
+#deprecated
+pub fn BinarySource::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn BinarySource::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct BinaryType {
   mime_type : String
 }
-impl Eq for BinaryType
-impl Show for BinaryType
+#deprecated
+pub fn BinaryType::equal(Self, Self) -> Bool
+#deprecated
+pub fn BinaryType::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn BinaryType::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum DataSchema {
   Tuple(Array[(String, ElementSchema)])
   Multimodal(Array[(String, ElementSchema)])
 }
-impl Eq for DataSchema
-impl Show for DataSchema
+#deprecated
+pub fn DataSchema::equal(Self, Self) -> Bool
+#deprecated
+pub fn DataSchema::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn DataSchema::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum DataValue {
   Tuple(Array[ElementValue])
   Multimodal(Array[(String, ElementValue)])
 }
-impl Eq for DataValue
-impl Show for DataValue
+#deprecated
+pub fn DataValue::equal(Self, Self) -> Bool
+#deprecated
+pub fn DataValue::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn DataValue::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum ElementSchema {
   ComponentModel(@types.WitType)
   UnstructuredText(TextDescriptor)
   UnstructuredBinary(BinaryDescriptor)
 }
-impl Eq for ElementSchema
-impl Show for ElementSchema
+#deprecated
+pub fn ElementSchema::equal(Self, Self) -> Bool
+#deprecated
+pub fn ElementSchema::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn ElementSchema::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum ElementValue {
   ComponentModel(@types.WitValue)
   UnstructuredText(TextReference)
   UnstructuredBinary(BinaryReference)
 }
-impl Eq for ElementValue
-impl Show for ElementValue
+#deprecated
+pub fn ElementValue::equal(Self, Self) -> Bool
+#deprecated
+pub fn ElementValue::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn ElementValue::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct TextDescriptor {
   restrictions : Array[TextType]?
 }
-impl Eq for TextDescriptor
-impl Show for TextDescriptor
+#deprecated
+pub fn TextDescriptor::equal(Self, Self) -> Bool
+#deprecated
+pub fn TextDescriptor::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn TextDescriptor::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum TextReference {
   Url(String)
   Inline(TextSource)
 }
-impl Eq for TextReference
-impl Show for TextReference
+#deprecated
+pub fn TextReference::equal(Self, Self) -> Bool
+#deprecated
+pub fn TextReference::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn TextReference::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct TextSource {
   data : String
   text_type : TextType?
 }
-impl Eq for TextSource
-impl Show for TextSource
+#deprecated
+pub fn TextSource::equal(Self, Self) -> Bool
+#deprecated
+pub fn TextSource::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn TextSource::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct TextType {
   language_code : String
 }
-impl Eq for TextType
-impl Show for TextType
+#deprecated
+pub fn TextType::equal(Self, Self) -> Bool
+#deprecated
+pub fn TextType::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn TextType::to_repr(Self) -> @debug.Repr
 
 // Type aliases
 
 // Traits
-
