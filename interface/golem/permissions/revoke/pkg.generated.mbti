@@ -1,0 +1,13 @@
+// Generated file, DON'T EDIT IT
+package "moonbit-community/golem_demo/interface/golem/permissions/revoke"
+
+// Values
+pub fn revoke_card(@moonbit-community/golem_demo/interface/golem/core/types.PermissionCard) -> Result[UInt32, @moonbit-community/golem_demo/interface/golem/permissions/types.PermissionError]
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

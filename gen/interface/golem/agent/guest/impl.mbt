@@ -12,17 +12,21 @@ pub fn get_definition() -> @common.AgentType {
 }
 
 ///|
-pub fn initialize(
+pub async fn initialize(
   _agent_type : String,
-  _input : @common.DataValue,
+  _input : @types.SchemaValueTree,
+  _principal : @common.Principal,
+  _background_group : @async-core.TaskGroup[Unit],
 ) -> Result[Unit, @common.AgentError] {
   ...
 }
 
 ///|
-pub fn invoke(
+pub async fn invoke(
   _method_name : String,
-  _input : @common.DataValue,
-) -> Result[@common.DataValue, @common.AgentError] {
+  _input : @types.SchemaValueTree,
+  _principal : @common.Principal,
+  _background_group : @async-core.TaskGroup[Unit],
+) -> Result[@types.SchemaValueTree?, @common.AgentError] {
   ...
 }

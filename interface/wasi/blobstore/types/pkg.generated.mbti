@@ -2,7 +2,7 @@
 package "moonbit-community/golem_demo/interface/wasi/blobstore/types"
 
 import {
-  "moonbit-community/golem_demo/interface/wasi/io/streams",
+  "moonbit-community/golem_demo/async-core",
   "moonbitlang/core/debug",
 }
 
@@ -28,7 +28,7 @@ pub(all) struct IncomingValue(Int32)
 pub fn IncomingValue::drop(Self) -> Unit
 #deprecated
 pub fn IncomingValue::equal(Self, Self) -> Bool
-pub fn IncomingValue::incoming_value_consume_async(Self) -> Result[@streams.InputStream, String]
+pub fn IncomingValue::incoming_value_consume_async(Self) -> Result[@async-core.Stream[Byte], String]
 pub fn IncomingValue::incoming_value_consume_sync(Self) -> Result[FixedArray[Byte], String]
 #deprecated
 pub fn IncomingValue::not_equal(Self, Self) -> Bool
@@ -70,7 +70,7 @@ pub fn OutgoingValue::equal(Self, Self) -> Bool
 pub fn OutgoingValue::new_outgoing_value() -> Self
 #deprecated
 pub fn OutgoingValue::not_equal(Self, Self) -> Bool
-pub fn OutgoingValue::outgoing_value_write_body(Self) -> Result[@streams.OutputStream, Unit]
+pub fn OutgoingValue::outgoing_value_write_body(Self, @async-core.Stream[Byte]) -> Result[Unit, Unit]
 #deprecated
 pub fn OutgoingValue::to_repr(Self) -> @debug.Repr
 

@@ -1,0 +1,9 @@
+import {
+  "moonbit-community/golem_demo/async-core",
+  "moonbit-community/golem_demo/interface/golem/core/types",
+  "moonbit-community/golem_demo/interface/golem/tool/streams",
+}
+
+warnings = "-44"
+
+supported_targets = "wasm"

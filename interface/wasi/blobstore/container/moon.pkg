@@ -1,5 +1,8 @@
 import {
+  "moonbit-community/golem_demo/async-core",
   "moonbit-community/golem_demo/interface/wasi/blobstore/types",
 }
 
 warnings = "-44"
+
+supported_targets = "wasm"

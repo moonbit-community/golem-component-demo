@@ -1,0 +1,133 @@
+// Generated file, DON'T EDIT IT
+package "moonbit-community/golem_demo/interface/golem/rdbms/ignite2"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub(all) suberror Error_ {
+  ConnectionFailure(String)
+  QueryParameterFailure(String)
+  QueryExecutionFailure(String)
+  QueryResponseFailure(String)
+  Other(String)
+  ResourceLost(String)
+}
+#deprecated
+pub fn Error_::equal(Self, Self) -> Bool
+#deprecated
+pub fn Error_::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn Error_::to_repr(Self) -> @debug.Repr
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct DbColumn {
+  ordinal : UInt64
+  name : String
+}
+#deprecated
+pub fn DbColumn::equal(Self, Self) -> Bool
+#deprecated
+pub fn DbColumn::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn DbColumn::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DbConnection(Int32)
+pub fn DbConnection::begin_transaction(Self) -> Result[DbTransaction, Error_]
+pub fn DbConnection::drop(Self) -> Unit
+#deprecated
+pub fn DbConnection::equal(Self, Self) -> Bool
+pub fn DbConnection::execute(Self, String, Array[DbValue]) -> Result[Int64, Error_]
+#deprecated
+pub fn DbConnection::not_equal(Self, Self) -> Bool
+pub fn DbConnection::open(String) -> Result[Self, Error_]
+pub fn DbConnection::query(Self, String, Array[DbValue]) -> Result[DbResult, Error_]
+pub fn DbConnection::query_stream(Self, String, Array[DbValue]) -> Result[DbResultStream, Error_]
+#deprecated
+pub fn DbConnection::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DbResult {
+  columns : Array[DbColumn]
+  rows : Array[DbRow]
+}
+#deprecated
+pub fn DbResult::equal(Self, Self) -> Bool
+#deprecated
+pub fn DbResult::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn DbResult::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DbResultStream(Int32)
+pub fn DbResultStream::drop(Self) -> Unit
+#deprecated
+pub fn DbResultStream::equal(Self, Self) -> Bool
+pub fn DbResultStream::get_columns(Self) -> Result[Array[DbColumn], Error_]
+pub fn DbResultStream::get_next(Self) -> Result[Array[DbRow]?, Error_]
+#deprecated
+pub fn DbResultStream::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn DbResultStream::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DbRow {
+  values : Array[DbValue]
+}
+#deprecated
+pub fn DbRow::equal(Self, Self) -> Bool
+#deprecated
+pub fn DbRow::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn DbRow::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DbTransaction(Int32)
+pub fn DbTransaction::commit(Self) -> Result[Unit, Error_]
+pub fn DbTransaction::drop(Self) -> Unit
+#deprecated
+pub fn DbTransaction::equal(Self, Self) -> Bool
+pub fn DbTransaction::execute(Self, String, Array[DbValue]) -> Result[Int64, Error_]
+#deprecated
+pub fn DbTransaction::not_equal(Self, Self) -> Bool
+pub fn DbTransaction::query(Self, String, Array[DbValue]) -> Result[DbResult, Error_]
+pub fn DbTransaction::query_stream(Self, String, Array[DbValue]) -> Result[DbResultStream, Error_]
+pub fn DbTransaction::rollback(Self) -> Result[Unit, Error_]
+#deprecated
+pub fn DbTransaction::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum DbValue {
+  DbNull
+  DbBoolean(Bool)
+  DbByte(Int32)
+  DbShort(Int32)
+  DbInt(Int32)
+  DbLong(Int64)
+  DbFloat(Float)
+  DbDouble(Double)
+  DbChar(UInt32)
+  DbString(String)
+  DbUuid((UInt64, UInt64))
+  DbDate(Int64)
+  DbTimestamp((Int64, Int32))
+  DbTime(Int64)
+  DbDecimal(String)
+  DbByteArray(FixedArray[Byte])
+}
+#deprecated
+pub fn DbValue::equal(Self, Self) -> Bool
+#deprecated
+pub fn DbValue::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn DbValue::to_repr(Self) -> @debug.Repr
+
+// Type aliases
+
+// Traits

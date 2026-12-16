@@ -13,8 +13,8 @@ fn wasmImportDelete(p0 : Int32, p1 : Int32, p2 : Int32, p3 : Int32) = "wasi:keyv
 fn wasmImportExists(p0 : Int32, p1 : Int32, p2 : Int32, p3 : Int32) = "wasi:keyvalue/eventual@0.1.0" "exists"
 
 ///|
-extern "wasm" fn mbt_ffi_load32(offset : Int32) -> Int32 =
-  #|(func (param i32) (result i32) local.get 0 i32.load)
+extern "wasm" fn mbt_ffi_load8_u(offset : Int32) -> Int32 =
+  #|(func (param i32) (result i32) local.get 0 i32.load8_u)
 
 ///|
 #owned(str)
@@ -22,12 +22,12 @@ extern "wasm" fn mbt_ffi_str2ptr(str : String) -> Int32 =
   #|(func (param i32) (result i32) local.get 0)
 
 ///|
-extern "wasm" fn mbt_ffi_free(position : Int32) =
-  #|(func (param i32) local.get 0 call $moonbit.decref)
+extern "wasm" fn mbt_ffi_load32(offset : Int32) -> Int32 =
+  #|(func (param i32) (result i32) local.get 0 i32.load)
 
 ///|
-extern "wasm" fn mbt_ffi_load8_u(offset : Int32) -> Int32 =
-  #|(func (param i32) (result i32) local.get 0 i32.load8_u)
+extern "wasm" fn mbt_ffi_free(position : Int32) =
+  #|(func (param i32) local.get 0 call $moonbit.decref)
 
 ///|
 extern "wasm" fn mbt_ffi_malloc(size : Int32) -> Int32 =

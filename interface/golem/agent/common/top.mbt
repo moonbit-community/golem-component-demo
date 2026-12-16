@@ -2,129 +2,543 @@
 
 ///|
 #derive(Debug, Eq)
-pub(all) struct TextType {
-  language_code : String
+pub(all) enum AgentMode {
+  DURABLE
+  EPHEMERAL
 }
 
 ///|
 #deprecated
-pub extend TextType with Debug::{to_repr}
+pub extend AgentMode with Debug::{to_repr}
 
 ///|
 #deprecated
-pub extend TextType with Eq::{not_equal, equal}
+pub extend AgentMode with Eq::{not_equal, equal}
+
+///|
+pub fn AgentMode::ordinal(self : AgentMode) -> Int32 {
+  match self {
+    DURABLE => 0
+    EPHEMERAL => 1
+  }
+}
+
+///|
+pub fn AgentMode::from(self : Int32) -> AgentMode {
+  match self {
+    0 => DURABLE
+    1 => EPHEMERAL
+    _ => panic()
+  }
+}
 
 ///|
 #derive(Debug, Eq)
-pub(all) struct TextSource {
-  data : String
-  text_type : TextType?
+pub(all) enum AgentTypeKind {
+  REGULAR
+  HTTP_ROUTER
 }
 
 ///|
 #deprecated
-pub extend TextSource with Debug::{to_repr}
+pub extend AgentTypeKind with Debug::{to_repr}
 
 ///|
 #deprecated
-pub extend TextSource with Eq::{not_equal, equal}
+pub extend AgentTypeKind with Eq::{not_equal, equal}
+
+///|
+pub fn AgentTypeKind::ordinal(self : AgentTypeKind) -> Int32 {
+  match self {
+    REGULAR => 0
+    HTTP_ROUTER => 1
+  }
+}
+
+///|
+pub fn AgentTypeKind::from(self : Int32) -> AgentTypeKind {
+  match self {
+    0 => REGULAR
+    1 => HTTP_ROUTER
+    _ => panic()
+  }
+}
 
 ///|
 #derive(Debug, Eq)
-pub(all) enum TextReference {
-  Url(String)
-  Inline(TextSource)
+pub(all) enum AutoInjectedKind {
+  PRINCIPAL
 }
 
 ///|
 #deprecated
-pub extend TextReference with Debug::{to_repr}
+pub extend AutoInjectedKind with Debug::{to_repr}
 
 ///|
 #deprecated
-pub extend TextReference with Eq::{not_equal, equal}
+pub extend AutoInjectedKind with Eq::{not_equal, equal}
+
+///|
+pub fn AutoInjectedKind::ordinal(self : AutoInjectedKind) -> Int32 {
+  match self {
+    PRINCIPAL => 0
+  }
+}
+
+///|
+pub fn AutoInjectedKind::from(self : Int32) -> AutoInjectedKind {
+  match self {
+    0 => PRINCIPAL
+    _ => panic()
+  }
+}
 
 ///|
 #derive(Debug, Eq)
-pub(all) struct TextDescriptor {
-  restrictions : Array[TextType]?
+pub(all) enum FieldSource {
+  UserSupplied
+  AutoInjected(AutoInjectedKind)
 }
 
 ///|
 #deprecated
-pub extend TextDescriptor with Debug::{to_repr}
+pub extend FieldSource with Debug::{to_repr}
 
 ///|
 #deprecated
-pub extend TextDescriptor with Eq::{not_equal, equal}
+pub extend FieldSource with Eq::{not_equal, equal}
 
 ///|
 #derive(Debug, Eq)
-pub(all) struct BinaryType {
-  mime_type : String
+pub(all) struct NamedField {
+  name : String
+  source : FieldSource
+  schema : Int32
+  metadata : @types.MetadataEnvelope
 }
 
 ///|
 #deprecated
-pub extend BinaryType with Debug::{to_repr}
+pub extend NamedField with Debug::{to_repr}
 
 ///|
 #deprecated
-pub extend BinaryType with Eq::{not_equal, equal}
+pub extend NamedField with Eq::{not_equal, equal}
+
+///|
+/// Ordered, named input parameters with per-field source annotation.
+#derive(Debug, Eq)
+pub(all) enum InputSchema {
+  Parameters(Array[NamedField])
+}
+
+///|
+#deprecated
+pub extend InputSchema with Debug::{to_repr}
+
+///|
+#deprecated
+pub extend InputSchema with Eq::{not_equal, equal}
+
+///|
+/// Output is either unit (no value) or a single value of the given type.
+#derive(Debug, Eq)
+pub(all) enum OutputSchema {
+  Unit
+  Single(Int32)
+}
+
+///|
+#deprecated
+pub extend OutputSchema with Debug::{to_repr}
+
+///|
+#deprecated
+pub extend OutputSchema with Eq::{not_equal, equal}
 
 ///|
 #derive(Debug, Eq)
-pub(all) struct BinaryDescriptor {
-  restrictions : Array[BinaryType]?
+pub(all) enum CachePolicy {
+  NoCache
+  UntilWrite
+  Ttl(UInt64)
 }
 
 ///|
 #deprecated
-pub extend BinaryDescriptor with Debug::{to_repr}
+pub extend CachePolicy with Debug::{to_repr}
 
 ///|
 #deprecated
-pub extend BinaryDescriptor with Eq::{not_equal, equal}
+pub extend CachePolicy with Eq::{not_equal, equal}
 
 ///|
 #derive(Debug, Eq)
-pub(all) enum ElementSchema {
-  ComponentModel(@types.WitType)
-  UnstructuredText(TextDescriptor)
-  UnstructuredBinary(BinaryDescriptor)
+pub(all) struct ReadOnlyConfig {
+  cache_policy : CachePolicy
+  uses_principal : Bool
 }
 
 ///|
 #deprecated
-pub extend ElementSchema with Debug::{to_repr}
+pub extend ReadOnlyConfig with Debug::{to_repr}
 
 ///|
 #deprecated
-pub extend ElementSchema with Eq::{not_equal, equal}
+pub extend ReadOnlyConfig with Eq::{not_equal, equal}
 
 ///|
 #derive(Debug, Eq)
-pub(all) enum DataSchema {
-  Tuple(Array[(String, ElementSchema)])
-  Multimodal(Array[(String, ElementSchema)])
+pub(all) struct PhantomIdBindingDetails {
+  name : String
+  optional : Bool
 }
 
 ///|
 #deprecated
-pub extend DataSchema with Debug::{to_repr}
+pub extend PhantomIdBindingDetails with Debug::{to_repr}
 
 ///|
 #deprecated
-pub extend DataSchema with Eq::{not_equal, equal}
+pub extend PhantomIdBindingDetails with Eq::{not_equal, equal}
+
+///|
+#derive(Debug, Eq)
+pub(all) enum PhantomIdBinding {
+  Path(PhantomIdBindingDetails)
+  Query(PhantomIdBindingDetails)
+}
+
+///|
+#deprecated
+pub extend PhantomIdBinding with Debug::{to_repr}
+
+///|
+#deprecated
+pub extend PhantomIdBinding with Eq::{not_equal, equal}
+
+///|
+#derive(Debug, Eq)
+pub(all) struct FileResponseHeader {
+  name : String
+  value : String
+}
+
+///|
+#deprecated
+pub extend FileResponseHeader with Debug::{to_repr}
+
+///|
+#deprecated
+pub extend FileResponseHeader with Eq::{not_equal, equal}
+
+///|
+#derive(Debug, Eq)
+pub(all) struct ExactFileMapping {
+  public_path : Array[String]
+  file_path : String
+}
+
+///|
+#deprecated
+pub extend ExactFileMapping with Debug::{to_repr}
+
+///|
+#deprecated
+pub extend ExactFileMapping with Eq::{not_equal, equal}
+
+///|
+#derive(Debug, Eq)
+pub(all) struct SubtreeFileMapping {
+  public_prefix : Array[String]
+  filesystem_root : String
+}
+
+///|
+#deprecated
+pub extend SubtreeFileMapping with Debug::{to_repr}
+
+///|
+#deprecated
+pub extend SubtreeFileMapping with Eq::{not_equal, equal}
+
+///|
+#derive(Debug, Eq)
+pub(all) enum FileMapping {
+  Exact(ExactFileMapping)
+  Subtree(SubtreeFileMapping)
+}
+
+///|
+#deprecated
+pub extend FileMapping with Debug::{to_repr}
+
+///|
+#deprecated
+pub extend FileMapping with Eq::{not_equal, equal}
+
+///|
+#derive(Debug, Eq)
+pub(all) struct CorsOptions {
+  allowed_patterns : Array[String]
+}
+
+///|
+#deprecated
+pub extend CorsOptions with Debug::{to_repr}
+
+///|
+#deprecated
+pub extend CorsOptions with Eq::{not_equal, equal}
+
+///|
+#derive(Debug, Eq)
+pub(all) enum DurableStreamSlotSource {
+  Input(String)
+  Output(String)
+}
+
+///|
+#deprecated
+pub extend DurableStreamSlotSource with Debug::{to_repr}
+
+///|
+#deprecated
+pub extend DurableStreamSlotSource with Eq::{not_equal, equal}
+
+///|
+#derive(Debug, Eq)
+pub(all) struct DurableStreamSlotOptions {
+  source : DurableStreamSlotSource
+  name : String?
+  content_type : String?
+}
+
+///|
+#deprecated
+pub extend DurableStreamSlotOptions with Debug::{to_repr}
+
+///|
+#deprecated
+pub extend DurableStreamSlotOptions with Eq::{not_equal, equal}
+
+///|
+#derive(Debug, Eq)
+pub(all) struct DurableStreamRouteLoadOptions {
+  max_concurrent_readers_per_stream : UInt32?
+  max_append_requests_per_second_per_stream : UInt32?
+}
+
+///|
+#deprecated
+pub extend DurableStreamRouteLoadOptions with Debug::{to_repr}
+
+///|
+#deprecated
+pub extend DurableStreamRouteLoadOptions with Eq::{not_equal, equal}
+
+///|
+#derive(Debug, Eq)
+pub(all) struct DurableStreamRouteOptions {
+  slots : Array[DurableStreamSlotOptions]
+  allow_external_writes : Bool?
+  allow_stream_delete : Bool?
+  allow_invocation_delete : Bool?
+  load : DurableStreamRouteLoadOptions?
+}
+
+///|
+#deprecated
+pub extend DurableStreamRouteOptions with Debug::{to_repr}
+
+///|
+#deprecated
+pub extend DurableStreamRouteOptions with Eq::{not_equal, equal}
+
+///|
+#derive(Debug, Eq)
+pub(all) enum HttpMethod {
+  Get
+  Head
+  Post
+  Put
+  Delete
+  Connect
+  Options
+  Trace
+  Patch
+  Custom(String)
+  Any
+}
+
+///|
+#deprecated
+pub extend HttpMethod with Debug::{to_repr}
+
+///|
+#deprecated
+pub extend HttpMethod with Eq::{not_equal, equal}
+
+///|
+#derive(Debug, Eq)
+pub(all) enum SystemVariable {
+  AGENT_TYPE
+  AGENT_VERSION
+}
+
+///|
+#deprecated
+pub extend SystemVariable with Debug::{to_repr}
+
+///|
+#deprecated
+pub extend SystemVariable with Eq::{not_equal, equal}
+
+///|
+pub fn SystemVariable::ordinal(self : SystemVariable) -> Int32 {
+  match self {
+    AGENT_TYPE => 0
+    AGENT_VERSION => 1
+  }
+}
+
+///|
+pub fn SystemVariable::from(self : Int32) -> SystemVariable {
+  match self {
+    0 => AGENT_TYPE
+    1 => AGENT_VERSION
+    _ => panic()
+  }
+}
+
+///|
+#derive(Debug, Eq)
+pub(all) struct PathVariable {
+  variable_name : String
+}
+
+///|
+#deprecated
+pub extend PathVariable with Debug::{to_repr}
+
+///|
+#deprecated
+pub extend PathVariable with Eq::{not_equal, equal}
+
+///|
+#derive(Debug, Eq)
+pub(all) enum PathSegment {
+  Literal(String)
+  SystemVariable(SystemVariable)
+  PathVariable(PathVariable)
+  RemainingPathVariable(PathVariable)
+}
+
+///|
+#deprecated
+pub extend PathSegment with Debug::{to_repr}
+
+///|
+#deprecated
+pub extend PathSegment with Eq::{not_equal, equal}
+
+///|
+#derive(Debug, Eq)
+pub(all) struct HeaderVariable {
+  header_name : String
+  variable_name : String
+}
+
+///|
+#deprecated
+pub extend HeaderVariable with Debug::{to_repr}
+
+///|
+#deprecated
+pub extend HeaderVariable with Eq::{not_equal, equal}
+
+///|
+#derive(Debug, Eq)
+pub(all) struct QueryVariable {
+  query_param_name : String
+  variable_name : String
+}
+
+///|
+#deprecated
+pub extend QueryVariable with Debug::{to_repr}
+
+///|
+#deprecated
+pub extend QueryVariable with Eq::{not_equal, equal}
+
+///|
+#derive(Debug, Eq)
+pub(all) struct AuthDetails {
+  required : Bool
+}
+
+///|
+#deprecated
+pub extend AuthDetails with Debug::{to_repr}
+
+///|
+#deprecated
+pub extend AuthDetails with Eq::{not_equal, equal}
+
+///|
+#derive(Debug, Eq)
+pub(all) struct HttpMountDetails {
+  path_prefix : Array[PathSegment]
+  auth_details : AuthDetails?
+  phantom_agent : Bool
+  phantom_id_binding : PhantomIdBinding?
+  cors_options : CorsOptions
+  webhook_suffix : Array[PathSegment]
+  static_bindings : Array[FileMapping]
+  filesystem_bindings : Array[FileMapping]
+  file_response_headers : Array[FileResponseHeader]
+  openapi_provider_method : String?
+}
+
+///|
+#deprecated
+pub extend HttpMountDetails with Debug::{to_repr}
+
+///|
+#deprecated
+pub extend HttpMountDetails with Eq::{not_equal, equal}
+
+///|
+#derive(Debug, Eq)
+pub(all) struct HttpEndpointDetails {
+  http_method : HttpMethod
+  path_suffix : Array[PathSegment]
+  header_vars : Array[HeaderVariable]
+  query_vars : Array[QueryVariable]
+  auth_details : AuthDetails?
+  cors_options : CorsOptions
+  durable_streams : DurableStreamRouteOptions?
+}
+
+///|
+#deprecated
+pub extend HttpEndpointDetails with Debug::{to_repr}
+
+///|
+#deprecated
+pub extend HttpEndpointDetails with Eq::{not_equal, equal}
 
 ///|
 #derive(Debug, Eq)
 pub(all) struct AgentMethod {
   name : String
   description : String
+  http_endpoint : Array[HttpEndpointDetails]
   prompt_hint : String?
-  input_schema : DataSchema
-  output_schema : DataSchema
+  input_schema : InputSchema
+  output_schema : OutputSchema
+  read_only : ReadOnlyConfig?
 }
 
 ///|
@@ -137,11 +551,79 @@ pub extend AgentMethod with Eq::{not_equal, equal}
 
 ///|
 #derive(Debug, Eq)
+pub(all) struct OidcPrincipal {
+  sub : String
+  issuer : String
+  email : String?
+  name : String?
+  email_verified : Bool?
+  given_name : String?
+  family_name : String?
+  picture : String?
+  preferred_username : String?
+  claims : String
+}
+
+///|
+#deprecated
+pub extend OidcPrincipal with Debug::{to_repr}
+
+///|
+#deprecated
+pub extend OidcPrincipal with Eq::{not_equal, equal}
+
+///|
+#derive(Debug, Eq)
+pub(all) struct AgentPrincipal {
+  agent_id : @types.AgentId
+}
+
+///|
+#deprecated
+pub extend AgentPrincipal with Debug::{to_repr}
+
+///|
+#deprecated
+pub extend AgentPrincipal with Eq::{not_equal, equal}
+
+///|
+#derive(Debug, Eq)
+pub(all) struct GolemUserPrincipal {
+  account_id : @types.AccountId
+}
+
+///|
+#deprecated
+pub extend GolemUserPrincipal with Debug::{to_repr}
+
+///|
+#deprecated
+pub extend GolemUserPrincipal with Eq::{not_equal, equal}
+
+///|
+#derive(Debug, Eq)
+pub(all) enum Principal {
+  Oidc(OidcPrincipal)
+  Agent(AgentPrincipal)
+  GolemUser(GolemUserPrincipal)
+  Anonymous
+}
+
+///|
+#deprecated
+pub extend Principal with Debug::{to_repr}
+
+///|
+#deprecated
+pub extend Principal with Eq::{not_equal, equal}
+
+///|
+#derive(Debug, Eq)
 pub(all) struct AgentConstructor {
   name : String?
   description : String
   prompt_hint : String?
-  input_schema : DataSchema
+  input_schema : InputSchema
 }
 
 ///|
@@ -153,10 +635,13 @@ pub extend AgentConstructor with Debug::{to_repr}
 pub extend AgentConstructor with Eq::{not_equal, equal}
 
 ///|
+/// Dependent agent type. All schema roots inside it resolve against its own
+/// `schema`, not against the parent agent-type's graph.
 #derive(Debug, Eq)
 pub(all) struct AgentDependency {
   type_name : String
   description : String?
+  schema : @types.SchemaGraph
   constructor_ : AgentConstructor
   methods : Array[AgentMethod]
 }
@@ -171,12 +656,104 @@ pub extend AgentDependency with Eq::{not_equal, equal}
 
 ///|
 #derive(Debug, Eq)
+pub(all) enum SnapshottingConfig {
+  Default
+  Periodic(UInt64)
+  EveryNInvocation(UInt32)
+}
+
+///|
+#deprecated
+pub extend SnapshottingConfig with Debug::{to_repr}
+
+///|
+#deprecated
+pub extend SnapshottingConfig with Eq::{not_equal, equal}
+
+///|
+#derive(Debug, Eq)
+pub(all) enum Snapshotting {
+  Disabled
+  Enabled(SnapshottingConfig)
+}
+
+///|
+#deprecated
+pub extend Snapshotting with Debug::{to_repr}
+
+///|
+#deprecated
+pub extend Snapshotting with Eq::{not_equal, equal}
+
+///|
+#derive(Debug, Eq)
+pub(all) enum AgentConfigSource {
+  LOCAL
+  SECRET
+}
+
+///|
+#deprecated
+pub extend AgentConfigSource with Debug::{to_repr}
+
+///|
+#deprecated
+pub extend AgentConfigSource with Eq::{not_equal, equal}
+
+///|
+pub fn AgentConfigSource::ordinal(self : AgentConfigSource) -> Int32 {
+  match self {
+    LOCAL => 0
+    SECRET => 1
+  }
+}
+
+///|
+pub fn AgentConfigSource::from(self : Int32) -> AgentConfigSource {
+  match self {
+    0 => LOCAL
+    1 => SECRET
+    _ => panic()
+  }
+}
+
+///|
+#derive(Debug, Eq)
+pub(all) struct AgentConfigDeclaration {
+  source : AgentConfigSource
+  path : Array[String]
+  value_type : Int32
+}
+
+///|
+#deprecated
+pub extend AgentConfigDeclaration with Debug::{to_repr}
+
+///|
+#deprecated
+pub extend AgentConfigDeclaration with Eq::{not_equal, equal}
+
+///|
+/// Full agent type declaration.
+///
+/// `schema` is the per-agent type-node pool. Constructor / method / config
+/// schema roots below are `type-node-index` values into `schema`. The
+/// `schema.root` field is a structurally-required placeholder and is not the
+/// semantic root of the agent type.
+#derive(Debug, Eq)
 pub(all) struct AgentType {
   type_name : String
+  kind : AgentTypeKind
   description : String
+  source_language : String
+  schema : @types.SchemaGraph
   constructor_ : AgentConstructor
   methods : Array[AgentMethod]
   dependencies : Array[AgentDependency]
+  mode : AgentMode
+  http_mount : HttpMountDetails?
+  snapshotting : Snapshotting
+  config : Array[AgentConfigDeclaration]
 }
 
 ///|
@@ -188,74 +765,45 @@ pub extend AgentType with Debug::{to_repr}
 pub extend AgentType with Eq::{not_equal, equal}
 
 ///|
+/// Associates an agent type with a component that implements it
 #derive(Debug, Eq)
-pub(all) struct BinarySource {
-  data : FixedArray[Byte]
-  binary_type : BinaryType
+pub(all) struct RegisteredAgentType {
+  agent_type : AgentType
+  implemented_by : @types.ComponentId
 }
 
 ///|
 #deprecated
-pub extend BinarySource with Debug::{to_repr}
+pub extend RegisteredAgentType with Debug::{to_repr}
 
 ///|
 #deprecated
-pub extend BinarySource with Eq::{not_equal, equal}
+pub extend RegisteredAgentType with Eq::{not_equal, equal}
 
 ///|
 #derive(Debug, Eq)
-pub(all) enum BinaryReference {
-  Url(String)
-  Inline(BinarySource)
+pub(all) struct TypedAgentConfigValue {
+  path : Array[String]
+  value : @types.TypedSchemaValue
 }
 
 ///|
 #deprecated
-pub extend BinaryReference with Debug::{to_repr}
+pub extend TypedAgentConfigValue with Debug::{to_repr}
 
 ///|
 #deprecated
-pub extend BinaryReference with Eq::{not_equal, equal}
+pub extend TypedAgentConfigValue with Eq::{not_equal, equal}
 
 ///|
-#derive(Debug, Eq)
-pub(all) enum ElementValue {
-  ComponentModel(@types.WitValue)
-  UnstructuredText(TextReference)
-  UnstructuredBinary(BinaryReference)
-}
-
-///|
-#deprecated
-pub extend ElementValue with Debug::{to_repr}
-
-///|
-#deprecated
-pub extend ElementValue with Eq::{not_equal, equal}
-
-///|
-#derive(Debug, Eq)
-pub(all) enum DataValue {
-  Tuple(Array[ElementValue])
-  Multimodal(Array[(String, ElementValue)])
-}
-
-///|
-#deprecated
-pub extend DataValue with Debug::{to_repr}
-
-///|
-#deprecated
-pub extend DataValue with Eq::{not_equal, equal}
-
-///|
+/// Agent-level failures
 #derive(Debug, Eq)
 pub(all) suberror AgentError {
   InvalidInput(String)
   InvalidMethod(String)
   InvalidType(String)
   InvalidAgentId(String)
-  CustomError(@types.ValueAndType)
+  CustomError(@types.TypedSchemaValue)
 }
 
 ///|

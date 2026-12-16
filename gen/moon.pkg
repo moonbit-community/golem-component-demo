@@ -1,8 +1,13 @@
 import {
   "moonbit-community/golem_demo/gen/interface/golem/agent/guest",
+  "moonbit-community/golem_demo/gen/interface/golem/api/load-snapshot",
+  "moonbit-community/golem_demo/gen/interface/golem/api/save-snapshot",
+  "moonbit-community/golem_demo/gen/interface/golem/tool/guest" @guest0,
 }
 
 warnings = "-44"
+
+supported_targets = "wasm"
 
 pkgtype(kind: "foreign_library")
 

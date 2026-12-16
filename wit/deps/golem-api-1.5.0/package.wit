@@ -1,0 +1,1776 @@
+package golem:api@1.5.0;
+
+/// Invocation context support
+interface context {
+  use wasi:clocks/system-clock@0.3.0.{instant as datetime};
+
+  /// Represents a unit of work or operation
+  resource span {
+    /// Gets the starting time of the span
+    started-at: func() -> datetime;
+    /// Set an attribute on the span
+    set-attribute: func(name: string, value: attribute-value);
+    /// Set multiple attributes on the span
+    set-attributes: func(attributes: list<attribute>);
+    /// Early finishes the span; otherwise it will be finished when the resource is dropped
+    finish: func();
+  }
+
+  /// Represents an invocation context wich allows querying the stack of attributes
+  /// created by automatic and user-defined spans.
+  resource invocation-context {
+    /// Gets the current trace id
+    trace-id: func() -> trace-id;
+    /// Gets the current span id
+    span-id: func() -> span-id;
+    /// Gets the parent context, if any; allows recursive processing of the invocation context.
+    ///
+    /// Alternatively, the attribute query methods can return inherited values without having to
+    /// traverse the stack manually.
+    parent: func() -> option<invocation-context>;
+    /// Gets the value of an attribute `key`. If `inherited` is true, the value is searched in the stack of spans,
+    /// otherwise only in the current span.
+    get-attribute: func(key: string, inherited: bool) -> option<attribute-value>;
+    /// Gets all attributes of the current invocation context. If `inherited` is true, it returns the merged set of attributes, each
+    /// key associated with the latest value found in the stack of spans.
+    get-attributes: func(inherited: bool) -> list<attribute>;
+    /// Gets the chain of attribute values associated with the given `key`. If the key does not exist in any of the
+    /// spans in the invocation context, the list is empty. The chain's first element contains the most recent (innermost) value.
+    get-attribute-chain: func(key: string) -> list<attribute-value>;
+    /// Gets all values of all attributes of the current invocation context.
+    get-attribute-chains: func() -> list<attribute-chain>;
+    /// Gets the W3C Trace Context headers associated with the current invocation context
+    trace-context-headers: func() -> list<tuple<string, string>>;
+  }
+
+  /// Possible span attribute value types
+  variant attribute-value {
+    /// A string value
+    %string(string),
+  }
+
+  /// An attribute of a span
+  record attribute {
+    key: string,
+    value: attribute-value,
+  }
+
+  /// A chain of attribute values, the first element representing the most recent value
+  record attribute-chain {
+    key: string,
+    values: list<attribute-value>,
+  }
+
+  /// The trace represented by a 16 bytes hexadecimal string
+  type trace-id = string;
+
+  /// The span represented by a 8 bytes hexadecimal string
+  type span-id = string;
+
+  /// Starts a new `span` with the given name, as a child of the current invocation context
+  start-span: func(name: string) -> span;
+
+  /// Gets the current invocation context
+  ///
+  /// The function call captures the current context; if new spans are started, the returned `invocation-context` instance will not
+  /// reflect that.
+  current-context: func() -> invocation-context;
+
+  /// Allows or disallows forwarding of trace context headers in outgoing HTTP requests
+  ///
+  /// Returns the previous value of the setting
+  allow-forwarding-trace-context-headers: func(allow: bool) -> bool;
+}
+
+/// The Golem host API provides low level access to Golem specific features such as promises and control over
+/// the durability and transactional guarantees the executor provides.
+interface host {
+  use golem:core/types@2.0.0.{component-id, uuid, agent-id, promise-id, oplog-index};
+
+  /// Represents a Golem component's version
+  type component-revision = u64;
+
+  /// Represents a Golem environment
+  record environment-id {
+    uuid: uuid,
+  }
+
+  /// Describes how to update an agent to a different component version
+  enum update-mode {
+    /// Automatic update tries to recover the agent using the new component version
+    /// and may fail if there is a divergence.
+    automatic,
+    /// Manual, snapshot-based update uses a user-defined implementation of the `save-snapshot` interface
+    /// to store the agent's state, and a user-defined implementation of the `load-snapshot` interface to
+    /// load it into the new version.
+    snapshot-based,
+  }
+
+  /// Operators used in filtering enumerated agents
+  enum filter-comparator {
+    equal,
+    not-equal,
+    greater-equal,
+    greater,
+    less-equal,
+    less,
+  }
+
+  /// Operators used on strings in filtering enumerated agents
+  enum string-filter-comparator {
+    equal,
+    not-equal,
+    like,
+    not-like,
+    starts-with,
+  }
+
+  /// The current status of an agent
+  enum agent-status {
+    /// The agent is running an invoked function
+    running,
+    /// The agent is ready to run an invoked function
+    idle,
+    /// An invocation is active but waiting for something (sleeping, waiting for a promise)
+    suspended,
+    /// The last invocation was interrupted but will be resumed
+    interrupted,
+    /// The last invocation failed and a retry was scheduled
+    retrying,
+    /// The last invocation failed and the agent can no longer be used
+    failed,
+    /// The agent exited after a successful invocation and can no longer be invoked
+    exited,
+  }
+
+  /// Describes a filter condition on agent IDs when enumerating agents
+  record agent-name-filter {
+    comparator: string-filter-comparator,
+    value: string,
+  }
+
+  /// Describes a filter condition on the agent status when enumerating agents
+  record agent-status-filter {
+    comparator: filter-comparator,
+    value: agent-status,
+  }
+
+  /// Describes a filter condition on the component version when enumerating agents
+  record agent-version-filter {
+    comparator: filter-comparator,
+    value: u64,
+  }
+
+  /// Describes a filter condition on the agent's creation time when enumerating agents
+  record agent-created-at-filter {
+    comparator: filter-comparator,
+    value: u64,
+  }
+
+  /// Describes a filter condition on the agent's environment variables when enumerating agents
+  record agent-env-filter {
+    name: string,
+    comparator: string-filter-comparator,
+    value: string,
+  }
+
+  /// Describes a filter condition on the agent's configuration variables when enumerating agents
+  record agent-config-vars-filter {
+    name: string,
+    comparator: string-filter-comparator,
+    value: string,
+  }
+
+  /// Describes one filter condition for enumerating agents
+  variant agent-property-filter {
+    name(agent-name-filter),
+    status(agent-status-filter),
+    version(agent-version-filter),
+    created-at(agent-created-at-filter),
+    env(agent-env-filter),
+    config(agent-config-vars-filter),
+  }
+
+  /// Combines multiple filter conditions with an `AND` relationship for enumerating agents
+  record agent-all-filter {
+    filters: list<agent-property-filter>,
+  }
+
+  /// Combines multiple groups of filter conditions with an `OR` relationship for enumerating agents
+  record agent-any-filter {
+    filters: list<agent-all-filter>,
+  }
+
+  /// Metadata about an agent
+  record agent-metadata {
+    /// The agent ID, consists of the component ID, agent type and agent parameters
+    agent-id: agent-id,
+    /// Command line arguments seen by the agent
+    args: list<string>,
+    /// Environment variables seen by the agent
+    env: list<tuple<string, string>>,
+    /// Configuration variables seen by the agent
+    config: list<tuple<string, string>>,
+    /// The current agent status
+    status: agent-status,
+    /// The component version the agent is running with
+    component-revision: u64,
+    /// The agent's current retry count
+    retry-count: u64,
+    /// The environment the agent belongs to
+    environment-id: environment-id,
+  }
+
+  /// Creates an agent enumeration
+  resource get-agents {
+    /// Creates an agent enumeration request. It is going to enumerate all agents of all the agent types
+    /// defined in `component-id`, filtered by the conditions given by `filter`. If `precise` is true,
+    /// the server will calculate the most recent state of all the returned agents, otherwise the returned
+    /// metadata will be not guaranteed to be up-to-date.
+    constructor(component-id: component-id, filter: option<agent-any-filter>, precise: bool);
+    /// Retrieves the next batch of agent metadata.
+    get-next: func() -> result<option<list<agent-metadata>>, agent-operation-error>;
+  }
+
+  /// Target parameter for the `revert-agent` operation
+  variant revert-agent-target {
+    /// Revert to a specific oplog index. The given index will be the last one to be kept.
+    revert-to-oplog-index(oplog-index),
+    /// Revert the last N invocations.
+    revert-last-invocations(u64),
+  }
+
+  /// Error returned by an operation targeting another agent.
+  variant agent-operation-error {
+    permission-denied,
+    backend-error(string),
+  }
+
+  /// Details about the fork result
+  record fork-details {
+    forked-phantom-id: uuid,
+  }
+
+  /// Indicates which agent the code is running on after `fork`.
+  /// The parameter contains details about the fork result, such as the phantom-ID of the newly
+  /// created agent.
+  variant fork-result {
+    /// The original agent that called `fork`
+    original(fork-details),
+    /// The new agent
+    forked(fork-details),
+  }
+
+  resource get-promise-result {
+    /// Awaits the result of the promise.
+    get: async func() -> list<u8>;
+  }
+
+  /// Snapshot payload
+  record snapshot {
+    payload: list<u8>,
+    mime-type: string,
+  }
+
+  /// Create a new promise
+  create-promise: func() -> promise-id;
+
+  /// Gets a handle to the result of the promise. Can only be called in the same agent that orignally created the promise.
+  get-promise: func(promise-id: promise-id) -> get-promise-result;
+
+  /// Completes the given promise with the given payload. Returns true if the promise was completed, false
+  /// if the promise was already completed. The payload is passed to the agent that is awaiting the promise.
+  complete-promise: func(promise-id: promise-id, data: list<u8>) -> bool;
+
+  /// Blocks the execution until the oplog has been written to at least the specified number of replicas,
+  /// or the maximum number of replicas if the requested number is higher.
+  oplog-commit: func(replicas: u8);
+
+  /// Unconditionally traps the current invocation with the given reason.
+  ///
+  /// This call never returns: it surfaces as an uncatchable wasm trap on the host side
+  /// and fails the invocation. Recoverable failures must be handled by guest code.
+  trap: func(reason: string);
+
+  /// Generates an idempotency key. This operation will never be replayed —
+  /// i.e. not only is this key generated, but it is persisted and committed, such that the key can be used in third-party systems (e.g. payment processing)
+  /// to introduce idempotence.
+  generate-idempotency-key: func() -> uuid;
+
+  /// Initiates an update attempt for the given agent. The function returns immediately once the request has been processed,
+  /// not waiting for the agent to get updated.
+  update-agent: func(agent-id: agent-id, target-revision: component-revision, mode: update-mode) -> result<_, agent-operation-error>;
+
+  /// Get the current agent's metadata
+  get-self-metadata: func() -> result<agent-metadata, agent-operation-error>;
+
+  /// Get agent metadata
+  get-agent-metadata: func(agent-id: agent-id) -> option<agent-metadata>;
+
+  /// Fork an agent to another agent at a given oplog index
+  fork-agent: func(source-agent-id: agent-id, target-agent-id: agent-id, oplog-idx-cut-off: oplog-index) -> result<_, agent-operation-error>;
+
+  /// Revert an agent to a previous state
+  revert-agent: func(agent-id: agent-id, revert-target: revert-agent-target) -> result<_, agent-operation-error>;
+
+  /// Get the component-id for a given component reference.
+  /// Returns none when no component with the specified reference exists.
+  /// The syntax of the component reference is implementation dependent.
+  ///
+  /// Golem OSS: "{component_name}"
+  /// Golem Cloud:
+  ///     1: "{component_name}" -> will resolve in current account and project
+  ///     2: "{project_name}/{component_name}" -> will resolve in current account
+  ///     3: "{account_id}/{project_name}/{component_name}"
+  resolve-component-id: func(component-reference: string) -> option<component-id>;
+
+  /// Get the agent-id for a given component and agent name.
+  /// Returns none when no component for the specified reference exists.
+  resolve-agent-id: func(component-reference: string, agent-name: string) -> option<agent-id>;
+
+  /// Get the agent-id for a given component and agent-name.
+  /// Returns none when no component for the specified component-reference or no agent with the specified agent-name exists.
+  resolve-agent-id-strict: func(component-reference: string, agent-name: string) -> option<agent-id>;
+
+  /// Forks the current agent at the current execution point. The new agent gets the same base agent ID but
+  /// with a new unique phantom ID. The phantom ID of the forked agent is returned in `fork-result` on
+  /// both sides. The newly created agent continues running from the same point, but the return value is
+  /// going to be different in this agent and the forked agent.
+  fork: func() -> result<fork-result, agent-operation-error>;
+}
+
+/// Interface providing user-defined snapshotting capability. This can be used to perform manual update of agents
+/// when the new component incompatible with the old one.
+interface save-snapshot {
+  use host.{snapshot};
+
+  /// Saves the component's state into a user-defined snapshot
+  save: async func() -> snapshot;
+}
+
+/// Interface providing user-defined snapshotting capability. This can be used to perform manual update of agents
+/// when the new component incompatible with the old one.
+interface load-snapshot {
+  use host.{snapshot};
+
+  /// Tries to load a user-defined snapshot, setting up the agent's state based on it.
+  /// The function can return with a failure to indicate that the update is not possible.
+  load: async func(snapshot: snapshot) -> result<_, string>;
+}
+
+interface retry {
+  use wasi:clocks/types@0.3.0.{duration};
+
+  /// ── Predicate value ──────────────────────────────────────────────
+  /// Dynamic value for property comparisons in retry predicates
+  variant predicate-value {
+    text(string),
+    integer(s64),
+    boolean(bool),
+  }
+
+  /// ── Predicate tree (flattened) ───────────────────────────────────
+  /// Index into a retry-predicate's node list
+  type predicate-node-index = s32;
+
+  record property-comparison {
+    property-name: string,
+    value: predicate-value,
+  }
+
+  record property-set-check {
+    property-name: string,
+    values: list<predicate-value>,
+  }
+
+  record property-pattern {
+    property-name: string,
+    pattern: string,
+  }
+
+  variant predicate-node {
+    prop-eq(property-comparison),
+    prop-neq(property-comparison),
+    prop-gt(property-comparison),
+    prop-gte(property-comparison),
+    prop-lt(property-comparison),
+    prop-lte(property-comparison),
+    prop-exists(string),
+    prop-in(property-set-check),
+    prop-matches(property-pattern),
+    prop-starts-with(property-pattern),
+    prop-contains(property-pattern),
+    pred-and(tuple<predicate-node-index, predicate-node-index>),
+    pred-or(tuple<predicate-node-index, predicate-node-index>),
+    pred-not(predicate-node-index),
+    pred-true,
+    pred-false,
+  }
+
+  /// A composable predicate tree for matching retry contexts.
+  /// Root is nodes[0]. Children referenced by predicate-node-index.
+  record retry-predicate {
+    nodes: list<predicate-node>,
+  }
+
+  /// ── Policy tree (flattened) ──────────────────────────────────────
+  /// Index into a retry-policy's node list
+  type policy-node-index = s32;
+
+  record exponential-config {
+    base-delay: duration,
+    factor: f64,
+  }
+
+  record fibonacci-config {
+    first: duration,
+    second: duration,
+  }
+
+  record count-box-config {
+    max-retries: u32,
+    inner: policy-node-index,
+  }
+
+  record time-box-config {
+    limit: duration,
+    inner: policy-node-index,
+  }
+
+  record clamp-config {
+    min-delay: duration,
+    max-delay: duration,
+    inner: policy-node-index,
+  }
+
+  record add-delay-config {
+    delay: duration,
+    inner: policy-node-index,
+  }
+
+  record jitter-config {
+    factor: f64,
+    inner: policy-node-index,
+  }
+
+  /// filtered-config embeds a full retry-predicate inline (self-contained)
+  record filtered-config {
+    predicate: retry-predicate,
+    inner: policy-node-index,
+  }
+
+  variant policy-node {
+    periodic(duration),
+    exponential(exponential-config),
+    fibonacci(fibonacci-config),
+    immediate,
+    never,
+    count-box(count-box-config),
+    time-box(time-box-config),
+    clamp-delay(clamp-config),
+    add-delay(add-delay-config),
+    jitter(jitter-config),
+    filtered-on(filtered-config),
+    and-then(tuple<policy-node-index, policy-node-index>),
+    policy-union(tuple<policy-node-index, policy-node-index>),
+    policy-intersect(tuple<policy-node-index, policy-node-index>),
+  }
+
+  /// A composable retry policy tree.
+  /// Root is nodes[0]. Children referenced by policy-node-index.
+  record retry-policy {
+    nodes: list<policy-node>,
+  }
+
+  /// ── Named policy rule ────────────────────────────────────────────
+  /// A named retry policy rule: predicate selects when it applies,
+  /// policy defines the retry strategy, priority controls evaluation order
+  /// (higher = checked first).
+  record named-retry-policy {
+    name: string,
+    priority: u32,
+    predicate: retry-predicate,
+    policy: retry-policy,
+  }
+
+  record retry-decision {
+    /// Opaque continuation for this retry sequence. Pass it unchanged to the next decision.
+    state: list<u8>,
+    /// None means exhausted. A zero delay still permits another attempt.
+    delay: option<duration>,
+  }
+
+  /// ── Host functions ───────────────────────────────────────────────
+  /// Get all retry policies active for this agent
+  get-retry-policies: func() -> list<named-retry-policy>;
+
+  /// Get a specific retry policy by name
+  get-retry-policy-by-name: func(name: string) -> option<named-retry-policy>;
+
+  /// Resolve the matching retry policy for a given operation context.
+  /// Evaluates named policies in descending priority order; returns the
+  /// policy from the first rule whose predicate matches, or none.
+  /// Invalid predicates return an error without trapping the invocation.
+  resolve-retry-policy: func(verb: string, noun-uri: string, properties: list<tuple<string, predicate-value>>) -> result<option<retry-policy>, string>;
+
+  /// Advance the host's retry evaluator once after a failed, compensated attempt.
+  /// Empty state starts a sequence. None selects the configured default retry policy.
+  /// Elapsed includes work, compensation and durable waits since the first attempt.
+  /// The continuation binds the effective policy and retains elapsed high-water marks.
+  /// A changed policy or invalid continuation returns an error, never a reset budget.
+  /// The host records the decision, including jitter and errors, for deterministic replay.
+  next-retry-delay: func(policy: option<retry-policy>, state: list<u8>, elapsed: duration, verb: string, noun-uri: string, properties: list<tuple<string, predicate-value>>) -> result<retry-decision, string>;
+
+  /// Add or overwrite a named retry policy (persisted to oplog).
+  /// If a policy with the same name exists, it is replaced.
+  set-retry-policy: func(policy: named-retry-policy);
+
+  /// Remove a named retry policy by name (persisted to oplog).
+  remove-retry-policy: func(name: string);
+}
+
+/// Host interface for enumerating and searching for agent oplogs
+interface oplog {
+  use wasi:clocks/system-clock@0.3.0.{instant as datetime};
+  use golem:core/types@2.0.0.{account-id, card-id, schema-value-tree, typed-schema-value, tool-rpc-error};
+  use host.{component-revision, oplog-index, environment-id, uuid, agent-id};
+  use wasi:clocks/types@0.3.0.{duration};
+  use context.{attribute, attribute-value, span-id, trace-id};
+  use retry.{retry-predicate, retry-policy, named-retry-policy};
+
+  /// Whether an agent is durable (persistent oplog) or ephemeral.
+  /// This mirrors the agent-mode enum in golem:agent/common@1.5.0; it is duplicated here to avoid
+  /// a circular WIT package dependency between golem:api and golem:agent.
+  enum agent-mode {
+    durable,
+    ephemeral,
+  }
+
+  /// Index into a retry-policy-state's node list
+  type state-node-index = s32;
+
+  record count-box-state {
+    attempts: u32,
+    inner: state-node-index,
+  }
+
+  record and-then-state {
+    left: state-node-index,
+    right: state-node-index,
+    on-right: bool,
+  }
+
+  record pair-state {
+    left: state-node-index,
+    right: state-node-index,
+  }
+
+  variant state-node {
+    /// Counter-based state (e.g. periodic, exponential, fibonacci).
+    counter(u32),
+    /// Terminal state — policy has given up.
+    terminal,
+    /// Wrapper state delegating to an inner policy state.
+    wrapper(state-node-index),
+    /// Count-box state with attempt tracking.
+    count-box(count-box-state),
+    /// And-then sequential composition state.
+    and-then(and-then-state),
+    /// Pair state for union/intersect composition.
+    pair(pair-state),
+  }
+
+  /// Persistent state of a retry policy across retry attempts.
+  /// Root is nodes[0]. Children referenced by state-node-index.
+  record retry-policy-state {
+    nodes: list<state-node>,
+  }
+
+  record environment-plugin-grant-id {
+    uuid: uuid,
+  }
+
+  variant wrapped-function-type {
+    /// The side-effect reads from the agent's local state (for example local file system,
+    /// random generator, etc.)
+    read-local,
+    /// The side-effect writes to the agent's local state (for example local file system)
+    write-local,
+    /// The side-effect reads from external state (for example a key-value store)
+    read-remote,
+    /// The side-effect manipulates external state (for example an RPC call)
+    write-remote,
+  }
+
+  record plugin-installation-description {
+    environment-plugin-grant-id: environment-plugin-grant-id,
+    plugin-priority: s32,
+    plugin-name: string,
+    plugin-version: string,
+    parameters: list<tuple<string, string>>,
+  }
+
+  record raw-local-agent-config-entry {
+    path: list<string>,
+    value: schema-value-tree,
+  }
+
+  record local-agent-config-entry {
+    path: list<string>,
+    value: typed-schema-value,
+  }
+
+  enum owner-kind {
+    component-agent,
+    ephemeral-external-tool,
+  }
+
+  record create-parameters {
+    timestamp: datetime,
+    agent-id: agent-id,
+    owner-kind: owner-kind,
+    agent-mode: agent-mode,
+    component-revision: component-revision,
+    env: list<tuple<string, string>>,
+    created-by: account-id,
+    environment-id: environment-id,
+    parent: option<agent-id>,
+    component-size: u64,
+    initial-total-linear-memory-size: u64,
+    initial-active-plugins: list<plugin-installation-description>,
+    local-agent-config: list<local-agent-config-entry>,
+    original-phantom-id: option<uuid>,
+    instance-id: uuid,
+  }
+
+  /// Identifies a durable call by its place in a call order.
+  ///
+  /// `anchor` is the oplog index of the record that numbers the call: the agent invocation, the
+  /// entity invocation or the parent custom durable invocation that made it. `ordinal` is the
+  /// place of the call among the calls numbered under `anchor`, starting at 0.
+  record durable-invocation-id {
+    anchor: oplog-index,
+    ordinal: u64,
+  }
+
+  enum span-kind {
+    internal,
+    client,
+    server,
+  }
+
+  enum span-outcome {
+    completed,
+    failed,
+    cancelled,
+    abandoned,
+    denied,
+  }
+
+  record span-link {
+    trace-id: trace-id,
+    span-id: span-id,
+    trace-states: list<string>,
+  }
+
+  /// The span name remains in the `name` attribute. An embedded opening must
+  /// be explicitly closed; invocation boundaries do not close it automatically.
+  record span-started {
+    span-id: span-id,
+    trace-id: trace-id,
+    trace-states: list<string>,
+    parent-span-id: option<span-id>,
+    links: list<span-link>,
+    started-at: datetime,
+    attributes: list<attribute>,
+    kind: span-kind,
+  }
+
+  /// Parameters of an enriched durable host-call `start` entry.
+  ///
+  /// The recorded `request` payload of every durable host call — including
+  /// durable P3 async calls such as HTTP send/consume-body, sockets, keyvalue,
+  /// and blobstore operations — surfaces as a generic `typed-schema-value`
+  /// tree, identified by `function-name`; there are no per-interface named WIT
+  /// variants for the payload shapes.
+  ///
+  /// `denial` is the reason the host denied the call before it ran. A denied
+  /// call never runs its operation, and its `end` holds the denied response.
+  record start-parameters {
+    timestamp: datetime,
+    parent-start-index: option<oplog-index>,
+    function-name: string,
+    invocation-id: option<durable-invocation-id>,
+    observational-owner: option<oplog-index>,
+    request: option<typed-schema-value>,
+    durable-function-type: wrapped-function-type,
+    span-started: option<span-started>,
+    denial: option<string>,
+  }
+
+  /// A compact close records the outcome but no error-message payload. Consumers
+  /// must not decode the opaque host request to manufacture one.
+  record span-finished {
+    span-id: span-id,
+    finished-at: datetime,
+    outcome: span-outcome,
+  }
+
+  /// Parameters of an enriched durable host-call `cancelled` entry. Like the
+  /// `start` `request`, the optional recorded `partial` result surfaces as a
+  /// generic `typed-schema-value` tree (no per-interface named WIT variants).
+  record cancelled-parameters {
+    timestamp: datetime,
+    start-index: oplog-index,
+    partial: option<typed-schema-value>,
+    span-finished: option<span-finished>,
+  }
+
+  /// Attributes applied by `end` before the span is closed.
+  record span-attributes {
+    span-id: span-id,
+    attributes: list<attribute>,
+  }
+
+  /// Parameters of an enriched durable host-call `end` entry. Like the
+  /// `start` `request`, the recorded `response` payload surfaces as a generic
+  /// `typed-schema-value` tree (no per-interface named WIT variants).
+  record end-parameters {
+    timestamp: datetime,
+    start-index: oplog-index,
+    response: option<typed-schema-value>,
+    forced-commit: bool,
+    span-finished: option<span-finished>,
+    span-attributes: option<span-attributes>,
+  }
+
+  /// Parameters of a `completion-discarded` entry: the durable host call started at
+  /// `start-index` completed successfully (its `end` entry was persisted) but the response
+  /// was never delivered to the agent, because the agent dropped the call's completion
+  /// future after the `end` was already recorded.
+  record completion-discarded-parameters {
+    timestamp: datetime,
+    start-index: oplog-index,
+  }
+
+  /// Parameters of a `completion-delivered` entry: the successful result of the durable host
+  /// call started at `start-index` was handed to the agent at this point in the recorded
+  /// execution. Replay may prepare the recorded host result earlier, but does not hand it to the
+  /// agent until this marker and prevents later oplog entries from advancing until that handoff.
+  record completion-delivered-parameters {
+    timestamp: datetime,
+    start-index: oplog-index,
+  }
+
+  record local-span-data {
+    span-id: span-id,
+    start: datetime,
+    parent: option<span-id>,
+    /// Optionally an index of the invocation-context field within agent-invocation
+    linked-context: option<u64>,
+    attributes: list<attribute>,
+    inherited: bool,
+  }
+
+  record external-span-data {
+    span-id: span-id,
+  }
+
+  variant span-data {
+    local-span(local-span-data),
+    external-span(external-span-data),
+  }
+
+  record wallet-version-token {
+    wallet-id-hash: list<u8>,
+    generation: u64,
+  }
+
+  record public-invocation-wallet-pin {
+    wallet-token: wallet-version-token,
+    scope-card-id: option<card-id>,
+  }
+
+  record raw-invocation-wallet-pin {
+    wallet-token: wallet-version-token,
+    pinned-card-ids: list<card-id>,
+    scope-card-id: option<card-id>,
+  }
+
+  enum oplog-error-kind {
+    invocation,
+    recovery,
+  }
+
+  record error-parameters {
+    timestamp: datetime,
+    kind: oplog-error-kind,
+    error: string,
+    retry-from: oplog-index,
+    /// Persistent retry policy state, if a semantic retry policy is active.
+    retry-policy-state: option<retry-policy-state>,
+  }
+
+  record oplog-region {
+    start: oplog-index,
+    end: oplog-index,
+  }
+
+  record jump-parameters {
+    timestamp: datetime,
+    jump: oplog-region,
+  }
+
+  /// Parameters for a set-retry-policy oplog entry.
+  record set-retry-policy-parameters {
+    timestamp: datetime,
+    policy: named-retry-policy,
+  }
+
+  /// Parameters for a remove-retry-policy oplog entry.
+  record remove-retry-policy-parameters {
+    timestamp: datetime,
+    name: string,
+  }
+
+  record queued-card-event-install {
+    card-id: card-id,
+  }
+
+  record queued-card-event-revoke {
+    card-id: card-id,
+  }
+
+  variant queued-card-event {
+    install(queued-card-event-install),
+    revoke(queued-card-event-revoke),
+  }
+
+  /// Parameters for a card-event-queued oplog entry.
+  record card-event-queued-parameters {
+    timestamp: datetime,
+    event: queued-card-event,
+  }
+
+  /// Parameters for a card-installed oplog entry.
+  record card-installed-parameters {
+    timestamp: datetime,
+    queued-event-index: option<oplog-index>,
+    card-id: card-id,
+    wallet-generation: u64,
+  }
+
+  /// Raw parameters for a card-installed oplog entry.
+  record raw-card-installed-parameters {
+    timestamp: datetime,
+    queued-event-index: option<oplog-index>,
+    card: list<u8>,
+    wallet-generation: u64,
+  }
+
+  enum card-install-failure {
+    card-revoked,
+    not-found,
+    recipient-mismatch,
+    not-permitted,
+  }
+
+  /// Parameters for a card-install-failed oplog entry.
+  record card-install-failed-parameters {
+    timestamp: datetime,
+    queued-event-index: oplog-index,
+    card-id: card-id,
+    reason: card-install-failure,
+  }
+
+  /// Parameters for a card-revoked oplog entry.
+  record card-revoked-parameters {
+    timestamp: datetime,
+    queued-event-index: oplog-index,
+    card-id: card-id,
+    wallet-generation: u64,
+  }
+
+  /// Parameters for a card-expired oplog entry.
+  record card-expired-parameters {
+    timestamp: datetime,
+    card-id: card-id,
+    wallet-generation: u64,
+  }
+
+  /// Identifies which host-owned stream a host-stream-frame oplog entry belongs to.
+  /// The kind determines how the entry's payload is interpreted.
+  enum host-stream-kind {
+    /// A frame of the outgoing request body of a P3 HTTP client send.
+    p3-http-request-body,
+  }
+
+  /// Parameters for a host-stream-frame oplog entry: a durably recorded frame of a
+  /// host-owned stream (e.g. the outgoing request body of a P3 HTTP client send),
+  /// attached to the durable host call identified by its start entry's index.
+  record host-stream-frame-parameters {
+    timestamp: datetime,
+    parent-start-index: oplog-index,
+    kind: host-stream-kind,
+    payload: typed-schema-value,
+  }
+
+  /// A consumed attachment read with inline observation metadata.
+  record tool-attachment-read-parameters {
+    timestamp: datetime,
+    observation: typed-schema-value,
+    payload: option<list<u8>>,
+  }
+
+  /// An effective attachment control transition without a byte payload.
+  record tool-attachment-control-parameters {
+    timestamp: datetime,
+    attachment: typed-schema-value,
+    transition: typed-schema-value,
+  }
+
+  /// A public durable-stream producer record rendered as a typed schema value.
+  record durable-stream-record-parameters {
+    timestamp: datetime,
+    %record: typed-schema-value,
+  }
+
+  record agent-initialization-parameters {
+    idempotency-key: string,
+    constructor-parameters: typed-schema-value,
+    trace-id: string,
+    trace-states: list<string>,
+    invocation-context: list<list<span-data>>,
+  }
+
+  record agent-method-invocation-parameters {
+    idempotency-key: string,
+    method-name: string,
+    function-input: typed-schema-value,
+    trace-id: string,
+    trace-states: list<string>,
+    invocation-context: list<list<span-data>>,
+  }
+
+  record process-oplog-entries-parameters {
+    idempotency-key: string,
+  }
+
+  record manual-update-parameters {
+    target-revision: component-revision,
+  }
+
+  record external-tool-invocation-parameters {
+    idempotency-key: string,
+    tool-name: string,
+    command-path: list<string>,
+    input: typed-schema-value,
+    trace-id: string,
+    trace-states: list<string>,
+    invocation-context: list<list<span-data>>,
+  }
+
+  record tool-invocation-result {
+    %result: option<typed-schema-value>,
+  }
+
+  record external-tool-result-parameters {
+    %result: result<tool-invocation-result, tool-rpc-error>,
+  }
+
+  record agent-invocation-output-parameters {
+    output: typed-schema-value,
+  }
+
+  record fallible-result-parameters {
+    error: option<string>,
+  }
+
+  record snapshot-based-update-parameters {
+    payload: list<u8>,
+    mime-type: string,
+    /// The filesystem snapshot taken with the application snapshot, if any
+    filesystem-snapshot: option<string>,
+  }
+
+  variant update-description {
+    /// Automatic update by replaying the oplog on the new version
+    auto-update,
+    /// Automatic update assisted by the latest eligible periodic snapshot
+    snapshot-assisted-automatic,
+    /// Custom update by loading a given snapshot on the new version
+    snapshot-based(snapshot-based-update-parameters),
+  }
+
+  record pending-update-parameters {
+    timestamp: datetime,
+    target-revision: component-revision,
+    description: update-description,
+    update-attempt-index: oplog-index,
+  }
+
+  record snapshot-assisted-update-details {
+    pending-update-index: oplog-index,
+    source-component-revision: component-revision,
+    source-revision-start-index: oplog-index,
+    snapshot-index: oplog-index,
+  }
+
+  record successful-update-parameters {
+    timestamp: datetime,
+    target-revision: component-revision,
+    new-component-size: u64,
+    new-active-plugins: list<plugin-installation-description>,
+    snapshot-assisted-details: option<snapshot-assisted-update-details>,
+  }
+
+  record failed-snapshot-assisted-update-details {
+    pending-update-index: oplog-index,
+    source-component-revision: component-revision,
+    source-revision-start-index: oplog-index,
+    snapshot-index: oplog-index,
+  }
+
+  record failed-update-parameters {
+    timestamp: datetime,
+    target-revision: component-revision,
+    details: option<string>,
+    snapshot-assisted-details: option<failed-snapshot-assisted-update-details>,
+    update-attempt-index: option<oplog-index>,
+  }
+
+  record grow-memory-parameters {
+    timestamp: datetime,
+    delta: u64,
+  }
+
+  type agent-resource-id = u64;
+
+  record create-resource-parameters {
+    timestamp: datetime,
+    id: agent-resource-id,
+    name: string,
+    owner: string,
+  }
+
+  record drop-resource-parameters {
+    timestamp: datetime,
+    id: agent-resource-id,
+    name: string,
+    owner: string,
+  }
+
+  enum log-level {
+    stdout,
+    stderr,
+    trace,
+    debug,
+    info,
+    warn,
+    error,
+    critical,
+  }
+
+  record log-trace-context {
+    trace-id: trace-id,
+    span-id: span-id,
+  }
+
+  record log-parameters {
+    timestamp: datetime,
+    level: log-level,
+    context: string,
+    message: string,
+    trace-context: option<log-trace-context>,
+  }
+
+  record activate-plugin-parameters {
+    timestamp: datetime,
+    plugin: plugin-installation-description,
+  }
+
+  record deactivate-plugin-parameters {
+    timestamp: datetime,
+    plugin: plugin-installation-description,
+  }
+
+  record revert-parameters {
+    timestamp: datetime,
+    dropped-region: oplog-region,
+  }
+
+  record cancel-pending-invocation-parameters {
+    timestamp: datetime,
+    idempotency-key: string,
+  }
+
+  record begin-remote-transaction-parameters {
+    timestamp: datetime,
+    transaction-id: string,
+  }
+
+  record remote-transaction-parameters {
+    timestamp: datetime,
+    begin-index: oplog-index,
+  }
+
+  record snapshot-data {
+    data: list<u8>,
+    mime-type: string,
+  }
+
+  record load-snapshot-parameters {
+    snapshot: snapshot-data,
+  }
+
+  variant agent-invocation {
+    agent-initialization(agent-initialization-parameters),
+    agent-method-invocation(agent-method-invocation-parameters),
+    external-tool(external-tool-invocation-parameters),
+    save-snapshot,
+    load-snapshot(load-snapshot-parameters),
+    process-oplog-entries(process-oplog-entries-parameters),
+    manual-update(manual-update-parameters),
+  }
+
+  record agent-invocation-started-parameters {
+    timestamp: datetime,
+    invocation: agent-invocation,
+    wallet-pin: public-invocation-wallet-pin,
+  }
+
+  record save-snapshot-result-parameters {
+    snapshot: snapshot-data,
+  }
+
+  variant agent-invocation-result {
+    agent-initialization(agent-invocation-output-parameters),
+    agent-method(agent-invocation-output-parameters),
+    external-tool(external-tool-result-parameters),
+    manual-update,
+    load-snapshot(fallible-result-parameters),
+    save-snapshot(save-snapshot-result-parameters),
+    process-oplog-entries(fallible-result-parameters),
+  }
+
+  record agent-invocation-finished-parameters {
+    timestamp: datetime,
+    %result: agent-invocation-result,
+    method-name: option<string>,
+    consumed-fuel: s64,
+    component-revision: u64,
+  }
+
+  record pending-agent-invocation-parameters {
+    timestamp: datetime,
+    invocation: agent-invocation,
+  }
+
+  record snapshot-parameters {
+    timestamp: datetime,
+    data: snapshot-data,
+    /// The filesystem snapshot taken with the application snapshot, if any
+    filesystem-snapshot: option<string>,
+  }
+
+  /// The store holds the named filesystem snapshot from this point
+  record snapshot-confirmed-parameters {
+    timestamp: datetime,
+    filesystem-snapshot: string,
+  }
+
+  /// The agent released a host resource whose only durable content is its span, and the
+  /// span closed. `resource-start-index` is the `start` that opened the span.
+  record span-closed-parameters {
+    timestamp: datetime,
+    resource-start-index: option<oplog-index>,
+    span-finished: span-finished,
+  }
+
+  record oplog-processor-checkpoint-parameters {
+    timestamp: datetime,
+    plugin: plugin-installation-description,
+    target-agent-id: agent-id,
+    confirmed-up-to: oplog-index,
+    sending-up-to: oplog-index,
+    last-batch-start: oplog-index,
+  }
+
+  record timestamp {
+    timestamp: datetime,
+  }
+
+  record oplog-external-payload {
+    payload-id: uuid,
+    md5-hash: list<u8>,
+  }
+
+  /// Opaque oplog payload, which can either be serialized inline or stored externally
+  variant oplog-payload {
+    inline(list<u8>),
+    external(oplog-external-payload),
+  }
+
+  record agent-terminated-by-quota-error {
+    environment-id: environment-id,
+    resource-name: string,
+  }
+
+  record ephemeral-sleep-too-long {
+    requested-nanos: u64,
+    max-nanos: u64,
+  }
+
+  record ephemeral-fuel-exhausted {
+    overdraft-limit: u64,
+  }
+
+  record ephemeral-cannot-suspend {
+    reason: string,
+  }
+
+  record read-only-violation {
+    method: string,
+    host-function: string,
+  }
+
+  /// Describes the error that occurred in the agent
+  variant worker-error {
+    unknown(string),
+    invalid-request(string),
+    stack-overflow,
+    out-of-memory,
+    exceeded-memory-limit,
+    internal-error(string),
+    deterministic-trap(string),
+    transient-error(string),
+    permanent-error(string),
+    exceeded-table-limit,
+    exceeded-http-call-limit,
+    exceeded-rpc-call-limit,
+    agent-terminated-by-quota(agent-terminated-by-quota-error),
+    ephemeral-sleep-too-long(ephemeral-sleep-too-long),
+    ephemeral-fuel-exhausted(ephemeral-fuel-exhausted),
+    ephemeral-cannot-suspend(ephemeral-cannot-suspend),
+    read-only-violation(read-only-violation),
+  }
+
+  record raw-create-parameters {
+    timestamp: datetime,
+    agent-id: agent-id,
+    owner-kind: owner-kind,
+    agent-mode: agent-mode,
+    component-revision: component-revision,
+    env: list<tuple<string, string>>,
+    environment-id: environment-id,
+    created-by: account-id,
+    parent: option<agent-id>,
+    component-size: u64,
+    initial-total-linear-memory-size: u64,
+    initial-active-plugins: list<environment-plugin-grant-id>,
+    local-agent-config: list<raw-local-agent-config-entry>,
+    original-phantom-id: option<uuid>,
+    instance-id: uuid,
+  }
+
+  record raw-start-parameters {
+    timestamp: datetime,
+    parent-start-index: option<oplog-index>,
+    function-name: string,
+    invocation-id: option<durable-invocation-id>,
+    observational-owner: option<oplog-index>,
+    request: option<oplog-payload>,
+    durable-function-type: wrapped-function-type,
+    span-started: option<span-started>,
+    denial: option<string>,
+  }
+
+  record raw-end-parameters {
+    timestamp: datetime,
+    start-index: oplog-index,
+    response: option<oplog-payload>,
+    forced-commit: bool,
+    span-finished: option<span-finished>,
+    span-attributes: option<span-attributes>,
+  }
+
+  record raw-cancelled-parameters {
+    timestamp: datetime,
+    start-index: oplog-index,
+    partial: option<oplog-payload>,
+    span-finished: option<span-finished>,
+  }
+
+  record raw-completion-discarded-parameters {
+    timestamp: datetime,
+    start-index: oplog-index,
+  }
+
+  record raw-completion-delivered-parameters {
+    timestamp: datetime,
+    start-index: oplog-index,
+  }
+
+  /// Parameters for a host-stream-frame oplog entry, with the frame payload in raw
+  /// (possibly externally stored) form.
+  record raw-host-stream-frame-parameters {
+    timestamp: datetime,
+    parent-start-index: oplog-index,
+    kind: host-stream-kind,
+    payload: oplog-payload,
+  }
+
+  /// A consumed attachment read; only original data observations own payloads.
+  record raw-tool-attachment-read-parameters {
+    timestamp: datetime,
+    entity-parent-start-index: option<oplog-index>,
+    observation: typed-schema-value,
+    payload: option<oplog-payload>,
+  }
+
+  /// A released host resource whose span closed, attributed to the entity scope it ran in.
+  record raw-span-closed-parameters {
+    timestamp: datetime,
+    entity-parent-start-index: option<oplog-index>,
+    resource-start-index: option<oplog-index>,
+    span-finished: span-finished,
+  }
+
+  /// An effective attachment control transition without a byte payload.
+  record raw-tool-attachment-control-parameters {
+    timestamp: datetime,
+    entity-parent-start-index: option<oplog-index>,
+    attachment: typed-schema-value,
+    transition: typed-schema-value,
+  }
+
+  enum durable-stream-outcome {
+    success,
+    error,
+  }
+
+  variant durable-stream-event-summary {
+    registered,
+    items(u64),
+    end(durable-stream-outcome),
+    cancelled,
+    session-result,
+    session-finished(durable-stream-outcome),
+    session-cancellation,
+    session-expired,
+  }
+
+  /// A raw durable-stream producer record, stored inline or in external payload storage.
+  record raw-durable-stream-record-parameters {
+    timestamp: datetime,
+    %record: oplog-payload,
+    summary: option<durable-stream-event-summary>,
+  }
+
+  record raw-agent-invocation-started-parameters {
+    timestamp: datetime,
+    idempotency-key: string,
+    payload: oplog-payload,
+    trace-id: string,
+    trace-states: list<string>,
+    invocation-context: list<span-data>,
+    wallet-pin: raw-invocation-wallet-pin,
+  }
+
+  record raw-agent-invocation-finished-parameters {
+    timestamp: datetime,
+    %result: oplog-payload,
+    method-name: option<string>,
+    consumed-fuel: s64,
+    component-revision: u64,
+  }
+
+  record raw-error-parameters {
+    timestamp: datetime,
+    kind: oplog-error-kind,
+    error: worker-error,
+    retry-from: oplog-index,
+    /// Persistent retry policy state, if a semantic retry policy is active.
+    retry-policy-state: option<retry-policy-state>,
+  }
+
+  record raw-pending-agent-invocation-parameters {
+    timestamp: datetime,
+    idempotency-key: string,
+    payload: oplog-payload,
+    trace-id: string,
+    trace-states: list<string>,
+    invocation-context: list<span-data>,
+  }
+
+  record raw-snapshot-assisted-automatic-update {
+    target-revision: component-revision,
+    source-component-revision: component-revision,
+    source-revision-start-index: oplog-index,
+    snapshot-index: oplog-index,
+    snapshot-revision: component-revision,
+    /// The filesystem snapshot of the selected record, if it has one
+    filesystem-snapshot: option<string>,
+  }
+
+  record raw-snapshot-based-update {
+    target-revision: component-revision,
+    payload: oplog-payload,
+    mime-type: string,
+    filesystem-snapshot: option<string>,
+  }
+
+  /// Raw update description used in oplog entries
+  variant raw-update-description {
+    /// Automatic update by replaying the oplog on the new version
+    automatic(component-revision),
+    /// Automatic update assisted by the latest eligible periodic snapshot
+    snapshot-assisted-automatic(raw-snapshot-assisted-automatic-update),
+    /// Custom update by loading a given snapshot on the new version
+    snapshot-based(raw-snapshot-based-update),
+  }
+
+  record raw-pending-update-parameters {
+    timestamp: datetime,
+    description: raw-update-description,
+    update-attempt-index: option<oplog-index>,
+  }
+
+  record raw-successful-update-parameters {
+    timestamp: datetime,
+    target-revision: component-revision,
+    new-component-size: u64,
+    new-active-plugins: list<environment-plugin-grant-id>,
+    snapshot-assisted-details: option<snapshot-assisted-update-details>,
+  }
+
+  record resource-type-id {
+    name: string,
+    owner: string,
+  }
+
+  record raw-create-resource-parameters {
+    timestamp: datetime,
+    id: agent-resource-id,
+    resource-type-id: resource-type-id,
+  }
+
+  record raw-drop-resource-parameters {
+    timestamp: datetime,
+    id: agent-resource-id,
+    resource-type-id: resource-type-id,
+  }
+
+  record raw-activate-plugin-parameters {
+    timestamp: datetime,
+    plugin-grant-id: environment-plugin-grant-id,
+  }
+
+  record raw-deactivate-plugin-parameters {
+    timestamp: datetime,
+    plugin-grant-id: environment-plugin-grant-id,
+  }
+
+  record raw-begin-remote-transaction-parameters {
+    timestamp: datetime,
+    transaction-id: string,
+    original-begin-index: oplog-index,
+  }
+
+  record raw-snapshot-parameters {
+    timestamp: datetime,
+    data: oplog-payload,
+    mime-type: string,
+    active-cards: list<list<u8>>,
+    wallet-generation: u64,
+    filesystem-snapshot: option<string>,
+  }
+
+  record raw-oplog-processor-checkpoint-parameters {
+    timestamp: datetime,
+    plugin-grant-id: environment-plugin-grant-id,
+    target-agent-id: agent-id,
+    confirmed-up-to: oplog-index,
+    sending-up-to: oplog-index,
+    last-batch-start: oplog-index,
+  }
+
+  variant oplog-entry {
+    /// The initial agent oplog entry
+    create(raw-create-parameters),
+    /// Marks the start of a durable host call (or scope such as a batched-write).
+    start(raw-start-parameters),
+    /// Marks the successful completion of a durable host call (or scope) started by a matching `Start`.
+    end(raw-end-parameters),
+    /// Marks that a durable host call started by a matching `Start` was cancelled
+    /// (e.g. dropped from a `select!`) before producing a final response.
+    cancelled(raw-cancelled-parameters),
+    /// The agent has been invoked
+    agent-invocation-started(raw-agent-invocation-started-parameters),
+    /// The agent has completed an invocation
+    agent-invocation-finished(raw-agent-invocation-finished-parameters),
+    /// Agent suspended
+    suspend(timestamp),
+    /// Agent failed
+    error(raw-error-parameters),
+    /// A previously failed startup or replay completed successfully.
+    recovery-succeeded(timestamp),
+    /// The agent needs to recover up to the given target oplog index and continue running from
+    /// the source oplog index from there
+    /// `jump` is an oplog region representing that from the end of that region we want to go back to the start and
+    /// ignore all recorded operations in between.
+    jump(jump-parameters),
+    /// Indicates that the agent has been interrupted at this point.
+    /// Only used to recompute the agent's (cached) status, has no effect on execution.
+    interrupted(timestamp),
+    /// Indicates that the agent has been exited using WASI's exit function.
+    exited(timestamp),
+    /// An invocation request arrived while the agent was busy
+    pending-agent-invocation(raw-pending-agent-invocation-parameters),
+    /// An update request arrived and will be applied as soon the agent restarts
+    pending-update(raw-pending-update-parameters),
+    /// An update was successfully applied
+    successful-update(raw-successful-update-parameters),
+    /// An update failed to be applied
+    failed-update(failed-update-parameters),
+    /// Increased total linear memory size
+    grow-memory(grow-memory-parameters),
+    /// Created a resource instance
+    create-resource(raw-create-resource-parameters),
+    /// Dropped a resource instance
+    drop-resource(raw-drop-resource-parameters),
+    /// The agent emitted a log message
+    log(log-parameters),
+    /// The agent has been restarted, forgetting all its history
+    restart(timestamp),
+    /// An unfinished durable invocation was admitted to resume
+    resumed(timestamp),
+    /// Activates a plugin
+    activate-plugin(raw-activate-plugin-parameters),
+    /// Deactivates a plugin
+    deactivate-plugin(raw-deactivate-plugin-parameters),
+    /// Revert an agent to a previous state
+    revert(revert-parameters),
+    /// Cancel a pending invocation
+    cancel-pending-invocation(cancel-pending-invocation-parameters),
+    /// Begins a transaction operation
+    begin-remote-transaction(raw-begin-remote-transaction-parameters),
+    /// Pre-Commit of the transaction, indicating that the transaction will be committed
+    pre-commit-remote-transaction(remote-transaction-parameters),
+    /// Pre-Rollback of the transaction, indicating that the transaction will be rolled back
+    pre-rollback-remote-transaction(remote-transaction-parameters),
+    /// Committed transaction operation, indicating that the transaction was committed
+    committed-remote-transaction(remote-transaction-parameters),
+    /// Rolled back transaction operation, indicating that the transaction was rolled back
+    rolled-back-remote-transaction(remote-transaction-parameters),
+    /// A snapshot of the agent's state
+    snapshot(raw-snapshot-parameters),
+    /// Checkpoint for oplog processor plugin delivery tracking
+    oplog-processor-checkpoint(raw-oplog-processor-checkpoint-parameters),
+    /// Sets or overwrites a named retry policy
+    set-retry-policy(set-retry-policy-parameters),
+    /// Removes a named retry policy by name
+    remove-retry-policy(remove-retry-policy-parameters),
+    /// Durable queue entry for pending permission-card work
+    card-event-queued(card-event-queued-parameters),
+    /// Records successful installation of a permission card into the agent wallet
+    card-installed(raw-card-installed-parameters),
+    /// Records failed installation of a permission card into the agent wallet
+    card-install-failed(card-install-failed-parameters),
+    /// Records that a permission card used by the agent has been revoked
+    card-revoked(card-revoked-parameters),
+    /// Records that a permission card used by the agent has expired
+    card-expired(card-expired-parameters),
+    /// A durably recorded frame of a host-owned stream (e.g. an outgoing HTTP request body),
+    /// attached to the durable host call identified by its start entry's index
+    host-stream-frame(raw-host-stream-frame-parameters),
+    tool-attachment-read(raw-tool-attachment-read-parameters),
+    tool-attachment-control(raw-tool-attachment-control-parameters),
+    /// Registers a durable stream before exposing its handle
+    stream-registered(raw-durable-stream-record-parameters),
+    /// Records committed durable stream values or a packed-u8 batch
+    stream-items(raw-durable-stream-record-parameters),
+    /// Records a durable stream end terminal
+    stream-end(raw-durable-stream-record-parameters),
+    /// Records a durable stream cancellation terminal
+    stream-cancel(raw-durable-stream-record-parameters),
+    /// Records durable Stream Session state and consumer-journal facts
+    stream-session(raw-durable-stream-record-parameters),
+    /// The successful completion of the durable host call started by the matching `start`
+    /// was persisted, but its response was never delivered to the agent (the agent dropped
+    /// the completion future after the `end` was recorded)
+    completion-discarded(raw-completion-discarded-parameters),
+    /// The successful completion of the durable host call started by the matching `start`
+    /// was delivered to the agent at this point in the recorded execution
+    completion-delivered(raw-completion-delivered-parameters),
+    /// The store holds the named filesystem snapshot; the `snapshot` entry with the same name is usable
+    snapshot-confirmed(snapshot-confirmed-parameters),
+    /// The agent released a host resource and its span closed; the release is not a durable call
+    span-closed(raw-span-closed-parameters),
+  }
+
+  variant public-oplog-entry {
+    /// The initial agent oplog entry
+    create(create-parameters),
+    /// Marks the start of a durable host call (or scope such as a batched-write).
+    start(start-parameters),
+    /// Marks the successful completion of a durable host call (or scope) started by a matching `Start`.
+    end(end-parameters),
+    /// Marks that a durable host call started by a matching `Start` was cancelled
+    /// (e.g. dropped from a `select!`) before producing a final response.
+    cancelled(cancelled-parameters),
+    /// The agent has been invoked
+    agent-invocation-started(agent-invocation-started-parameters),
+    /// The agent has completed an invocation
+    agent-invocation-finished(agent-invocation-finished-parameters),
+    /// Agent suspended
+    suspend(timestamp),
+    /// Agent failed
+    error(error-parameters),
+    /// A previously failed startup or replay completed successfully.
+    recovery-succeeded(timestamp),
+    /// The agent needs to recover up to the given target oplog index and continue running from
+    /// the source oplog index from there
+    /// `jump` is an oplog region representing that from the end of that region we want to go back to the start and
+    /// ignore all recorded operations in between.
+    jump(jump-parameters),
+    /// Indicates that the agent has been interrupted at this point.
+    /// Only used to recompute the agent's (cached) status, has no effect on execution.
+    interrupted(timestamp),
+    /// Indicates that the agent has been exited using WASI's exit function.
+    exited(timestamp),
+    /// An invocation request arrived while the agent was busy
+    pending-agent-invocation(pending-agent-invocation-parameters),
+    /// An update request arrived and will be applied as soon the agent restarts
+    pending-update(pending-update-parameters),
+    /// An update was successfully applied
+    successful-update(successful-update-parameters),
+    /// An update failed to be applied
+    failed-update(failed-update-parameters),
+    /// Increased total linear memory size
+    grow-memory(grow-memory-parameters),
+    /// Created a resource instance
+    create-resource(create-resource-parameters),
+    /// Dropped a resource instance
+    drop-resource(drop-resource-parameters),
+    /// The agent emitted a log message
+    log(log-parameters),
+    /// The agent's has been restarted, forgetting all its history
+    restart(timestamp),
+    /// An unfinished durable invocation was admitted to resume
+    resumed(timestamp),
+    /// Activates a plugin
+    activate-plugin(activate-plugin-parameters),
+    /// Deactivates a plugin
+    deactivate-plugin(deactivate-plugin-parameters),
+    /// Revert an agent to a previous state
+    revert(revert-parameters),
+    /// Cancel a pending invocation
+    cancel-pending-invocation(cancel-pending-invocation-parameters),
+    /// Begins a transaction operation
+    begin-remote-transaction(begin-remote-transaction-parameters),
+    /// Pre-Commit of the transaction, indicating that the transaction will be committed
+    pre-commit-remote-transaction(remote-transaction-parameters),
+    /// Pre-Rollback of the transaction, indicating that the transaction will be rolled back
+    pre-rollback-remote-transaction(remote-transaction-parameters),
+    /// Committed transaction operation, indicating that the transaction was committed
+    committed-remote-transaction(remote-transaction-parameters),
+    /// Rolled back transaction operation, indicating that the transaction was rolled back
+    rolled-back-remote-transaction(remote-transaction-parameters),
+    /// A snapshot of the worker's state
+    snapshot(snapshot-parameters),
+    /// Checkpoint for oplog processor plugin delivery tracking
+    oplog-processor-checkpoint(oplog-processor-checkpoint-parameters),
+    /// Sets or overwrites a named retry policy
+    set-retry-policy(set-retry-policy-parameters),
+    /// Removes a named retry policy by name
+    remove-retry-policy(remove-retry-policy-parameters),
+    /// Durable queue entry for pending permission-card work
+    card-event-queued(card-event-queued-parameters),
+    /// Records successful installation of a permission card into the agent wallet
+    card-installed(card-installed-parameters),
+    /// Records failed installation of a permission card into the agent wallet
+    card-install-failed(card-install-failed-parameters),
+    /// Records that a permission card used by the agent has been revoked
+    card-revoked(card-revoked-parameters),
+    /// Records that a permission card used by the agent has expired
+    card-expired(card-expired-parameters),
+    /// A durably recorded frame of a host-owned stream (e.g. an outgoing HTTP request body),
+    /// attached to the durable host call identified by its start entry's index
+    host-stream-frame(host-stream-frame-parameters),
+    tool-attachment-read(tool-attachment-read-parameters),
+    tool-attachment-control(tool-attachment-control-parameters),
+    /// Registers a durable stream before exposing its handle
+    stream-registered(durable-stream-record-parameters),
+    /// Records committed durable stream values or a packed-u8 batch
+    stream-items(durable-stream-record-parameters),
+    /// Records a durable stream end terminal
+    stream-end(durable-stream-record-parameters),
+    /// Records a durable stream cancellation terminal
+    stream-cancel(durable-stream-record-parameters),
+    /// Records durable Stream Session state and consumer-journal facts
+    stream-session(durable-stream-record-parameters),
+    /// The successful completion of the durable host call started by the matching `start`
+    /// was persisted, but its response was never delivered to the agent (the agent dropped
+    /// the completion future after the `end` was recorded)
+    completion-discarded(completion-discarded-parameters),
+    /// The successful completion of the durable host call started by the matching `start`
+    /// was delivered to the agent at this point in the recorded execution
+    completion-delivered(completion-delivered-parameters),
+    /// The store holds the named filesystem snapshot; the `snapshot` entry with the same name is usable
+    snapshot-confirmed(snapshot-confirmed-parameters),
+    /// The agent released a host resource and its span closed; the release is not a durable call
+    span-closed(span-closed-parameters),
+  }
+
+  variant oplog-read-error {
+    permission-denied,
+    internal-error(string),
+  }
+
+  resource get-oplog {
+    constructor(agent-id: agent-id, start: oplog-index);
+    get-next: func() -> result<option<list<public-oplog-entry>>, oplog-read-error>;
+  }
+
+  resource search-oplog {
+    constructor(agent-id: agent-id, text: string);
+    get-next: func() -> result<option<list<tuple<oplog-index, public-oplog-entry>>>, oplog-read-error>;
+  }
+
+  /// Enriches raw oplog entries into public oplog entries by resolving oplog payloads
+  /// and augmenting entries with component metadata.
+  enrich-oplog-entries: func(environment-id: environment-id, agent-id: agent-id, entries: list<tuple<oplog-index, oplog-entry>>, component-revision: component-revision) -> result<list<public-oplog-entry>, string>;
+}
+
+interface oplog-processor {
+  use wasi:clocks/system-clock@0.3.0.{instant as datetime};
+  use golem:core/types@2.0.0.{account-id, component-id, agent-id};
+  use host.{oplog-index, agent-metadata};
+  use oplog.{oplog-entry};
+
+  record account-info {
+    account-id: account-id,
+  }
+
+  /// Called when one of the agents the plugin is activated on has written new entries to its oplog.
+  ///
+  /// There are no guarantees for the number of processors running at the same time, and different entries from the same agent
+  /// may be sent to different processor instances.
+  ///
+  /// The `account-info` parameters contains details of the account the installation belongs to.
+  /// The `config` parameter contains the configuration parameters for the plugin, as specified in the plugin installation
+  /// The `component-id` parameter contains the identifier of the component the plugin was installed to.
+  /// The `agent-id` parameter identifies the agent.
+  /// The `metadata` parameter contains the latest metadata of the agent.
+  /// The `first-entry-index` parameter contains the index of the first entry in the list of `entries`.
+  /// The `entries` parameter always contains at least one element.
+  process: async func(account-info: account-info, config: list<tuple<string, string>>, component-id: component-id, agent-id: agent-id, metadata: agent-metadata, first-entry-index: oplog-index, entries: list<oplog-entry>) -> result<_, string>;
+}
+
+world golem-host {
+  import golem:core/types@2.0.0;
+  import host;
+  import save-snapshot;
+  import load-snapshot;
+}

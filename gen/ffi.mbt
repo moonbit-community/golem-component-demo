@@ -48,69 +48,147 @@ extern "wasm" fn mbt_ffi_free(position : Int32) =
   #|(func (param i32) local.get 0 call $moonbit.decref)
 
 ///|
-#export_name("golem:agent/guest#discover-agent-types")
+#export_name("golem:tool/guest@0.1.0#get-tool")
 #doc(hidden)
-pub fn wasmExportDiscoverAgentTypes() -> Int32 {
-  @guest.wasmExportDiscoverAgentTypes()
+pub fn wasmExportGetTool(p0 : Int32, p1 : Int32) -> Int32 {
+  @guest0.wasmExportGetTool(p0, p1)
 }
 
 ///|
-#export_name("cabi_post_golem:agent/guest#invoke")
+#export_name("[async-lift]golem:api/load-snapshot@1.5.0#load")
 #doc(hidden)
-pub fn wasmExportInvokePostReturn(p0 : Int32) -> Unit {
-  @guest.wasmExportInvokePostReturn(p0)
+pub fn wasmExportLoad(p0 : Int32, p1 : Int32, p2 : Int32, p3 : Int32) -> Int32 {
+  @load-snapshot.wasmExportLoad(p0, p1, p2, p3)
 }
 
 ///|
-#export_name("golem:agent/guest#get-definition")
+#export_name("cabi_post_golem:agent/guest@2.0.0#get-definition")
 #doc(hidden)
-pub fn wasmExportGetDefinition() -> Int32 {
-  @guest.wasmExportGetDefinition()
+pub fn wasmExportGetDefinitionPostReturn(p0 : Int32) -> Unit {
+  @guest.wasmExportGetDefinitionPostReturn(p0)
 }
 
 ///|
-#export_name("golem:agent/guest#initialize")
+#export_name("[callback][async-lift]golem:agent/guest@2.0.0#invoke")
 #doc(hidden)
-pub fn wasmExportInitialize(
-  p0 : Int32,
-  p1 : Int32,
-  p2 : Int32,
-  p3 : Int32,
-  p4 : Int32,
+pub fn wasmExportAsyncInvoke(
+  event_raw : Int32,
+  waitable : Int32,
+  code : Int32,
 ) -> Int32 {
-  @guest.wasmExportInitialize(p0, p1, p2, p3, p4)
+  @guest.wasmExportAsyncInvoke(event_raw, waitable, code)
 }
 
 ///|
-#export_name("cabi_post_golem:agent/guest#initialize")
+#export_name("golem:tool/guest@0.1.0#discover-tools")
 #doc(hidden)
-pub fn wasmExportInitializePostReturn(p0 : Int32) -> Unit {
-  @guest.wasmExportInitializePostReturn(p0)
+pub fn wasmExportDiscoverTools() -> Int32 {
+  @guest0.wasmExportDiscoverTools()
 }
 
 ///|
-#export_name("golem:agent/guest#invoke")
+#export_name("[callback][async-lift]golem:tool/guest@0.1.0#invoke")
 #doc(hidden)
-pub fn wasmExportInvoke(
-  p0 : Int32,
-  p1 : Int32,
-  p2 : Int32,
-  p3 : Int32,
-  p4 : Int32,
+pub fn wasmExportAsyncInvoke1(
+  event_raw : Int32,
+  waitable : Int32,
+  code : Int32,
 ) -> Int32 {
-  @guest.wasmExportInvoke(p0, p1, p2, p3, p4)
+  @guest0.wasmExportAsyncInvoke1(event_raw, waitable, code)
 }
 
 ///|
-#export_name("cabi_post_golem:agent/guest#discover-agent-types")
+#export_name("[async-lift]golem:agent/guest@2.0.0#invoke")
+#doc(hidden)
+pub fn wasmExportInvoke(p0 : Int32) -> Int32 {
+  @guest.wasmExportInvoke(p0)
+}
+
+///|
+#export_name("[async-lift]golem:tool/guest@0.1.0#invoke")
+#doc(hidden)
+pub fn wasmExportInvoke0(p0 : Int32) -> Int32 {
+  @guest0.wasmExportInvoke0(p0)
+}
+
+///|
+#export_name("[async-lift]golem:api/save-snapshot@1.5.0#save")
+#doc(hidden)
+pub fn wasmExportSave() -> Int32 {
+  @save-snapshot.wasmExportSave()
+}
+
+///|
+#export_name("cabi_post_golem:tool/guest@0.1.0#discover-tools")
+#doc(hidden)
+pub fn wasmExportDiscoverToolsPostReturn(p0 : Int32) -> Unit {
+  @guest0.wasmExportDiscoverToolsPostReturn(p0)
+}
+
+///|
+#export_name("cabi_post_golem:agent/guest@2.0.0#discover-agent-types")
 #doc(hidden)
 pub fn wasmExportDiscoverAgentTypesPostReturn(p0 : Int32) -> Unit {
   @guest.wasmExportDiscoverAgentTypesPostReturn(p0)
 }
 
 ///|
-#export_name("cabi_post_golem:agent/guest#get-definition")
+#export_name("cabi_post_golem:tool/guest@0.1.0#get-tool")
 #doc(hidden)
-pub fn wasmExportGetDefinitionPostReturn(p0 : Int32) -> Unit {
-  @guest.wasmExportGetDefinitionPostReturn(p0)
+pub fn wasmExportGetToolPostReturn(p0 : Int32) -> Unit {
+  @guest0.wasmExportGetToolPostReturn(p0)
+}
+
+///|
+#export_name("golem:agent/guest@2.0.0#get-definition")
+#doc(hidden)
+pub fn wasmExportGetDefinition() -> Int32 {
+  @guest.wasmExportGetDefinition()
+}
+
+///|
+#export_name("golem:agent/guest@2.0.0#discover-agent-types")
+#doc(hidden)
+pub fn wasmExportDiscoverAgentTypes() -> Int32 {
+  @guest.wasmExportDiscoverAgentTypes()
+}
+
+///|
+#export_name("[async-lift]golem:agent/guest@2.0.0#initialize")
+#doc(hidden)
+pub fn wasmExportInitialize(p0 : Int32) -> Int32 {
+  @guest.wasmExportInitialize(p0)
+}
+
+///|
+#export_name("[callback][async-lift]golem:api/save-snapshot@1.5.0#save")
+#doc(hidden)
+pub fn wasmExportAsyncSave(
+  event_raw : Int32,
+  waitable : Int32,
+  code : Int32,
+) -> Int32 {
+  @save-snapshot.wasmExportAsyncSave(event_raw, waitable, code)
+}
+
+///|
+#export_name("[callback][async-lift]golem:agent/guest@2.0.0#initialize")
+#doc(hidden)
+pub fn wasmExportAsyncInitialize(
+  event_raw : Int32,
+  waitable : Int32,
+  code : Int32,
+) -> Int32 {
+  @guest.wasmExportAsyncInitialize(event_raw, waitable, code)
+}
+
+///|
+#export_name("[callback][async-lift]golem:api/load-snapshot@1.5.0#load")
+#doc(hidden)
+pub fn wasmExportAsyncLoad(
+  event_raw : Int32,
+  waitable : Int32,
+  code : Int32,
+) -> Int32 {
+  @load-snapshot.wasmExportAsyncLoad(event_raw, waitable, code)
 }

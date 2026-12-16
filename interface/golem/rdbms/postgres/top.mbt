@@ -8,6 +8,7 @@ pub(all) suberror Error_ {
   QueryExecutionFailure(String)
   QueryResponseFailure(String)
   Other(String)
+  ResourceLost(String)
 }
 
 ///|
@@ -251,6 +252,22 @@ pub extend Enumeration with Eq::{not_equal, equal}
 
 ///|
 #derive(Debug, Eq)
+pub(all) struct SparseVec {
+  dim : Int32
+  indices : FixedArray[Int32]
+  values : FixedArray[Float]
+}
+
+///|
+#deprecated
+pub extend SparseVec with Debug::{to_repr}
+
+///|
+#deprecated
+pub extend SparseVec with Eq::{not_equal, equal}
+
+///|
+#derive(Debug, Eq)
 pub(all) struct LazyDbValue(Int32)
 
 ///|
@@ -389,6 +406,9 @@ pub(all) enum DbValue {
   Array(Array[LazyDbValue])
   Range(Range)
   Null
+  Vector(FixedArray[Float])
+  Halfvec(FixedArray[Float])
+  Sparsevec(SparseVec)
 }
 
 ///|
@@ -507,6 +527,9 @@ pub(all) enum DbColumnType {
   Domain(DomainType)
   Array(LazyDbColumnType)
   Range(RangeType)
+  Vector
+  Halfvec
+  Sparsevec
 }
 
 ///|
@@ -1521,6 +1544,46 @@ pub fn LazyDbValue::lazy_db_value(value : DbValue) -> LazyDbValue {
 
       ()
     }
+    Vector(payload116) => {
+      mbt_ffi_store8(return_area + 0, 42)
+
+      let ptr117 = mbt_ffi_float_array2ptr(payload116)
+
+      mbt_ffi_store32(return_area + 12, payload116.length())
+      mbt_ffi_store32(return_area + 8, ptr117)
+      cleanup_list.push(ptr117)
+
+      ()
+    }
+    Halfvec(payload118) => {
+      mbt_ffi_store8(return_area + 0, 43)
+
+      let ptr119 = mbt_ffi_float_array2ptr(payload118)
+
+      mbt_ffi_store32(return_area + 12, payload118.length())
+      mbt_ffi_store32(return_area + 8, ptr119)
+      cleanup_list.push(ptr119)
+
+      ()
+    }
+    Sparsevec(payload120) => {
+      mbt_ffi_store8(return_area + 0, 44)
+      mbt_ffi_store32(return_area + 8, payload120.dim)
+
+      let ptr121 = mbt_ffi_int_array2ptr(payload120.indices)
+
+      mbt_ffi_store32(return_area + 16, payload120.indices.length())
+      mbt_ffi_store32(return_area + 12, ptr121)
+
+      let ptr122 = mbt_ffi_float_array2ptr(payload120.values)
+
+      mbt_ffi_store32(return_area + 24, payload120.values.length())
+      mbt_ffi_store32(return_area + 20, ptr122)
+      cleanup_list.push(ptr121)
+      cleanup_list.push(ptr122)
+
+      ()
+    }
   }
   let result : Int32 = wasmImportConstructorLazyDbValue(return_area)
   let ret = LazyDbValue::LazyDbValue(result)
@@ -1536,7 +1599,7 @@ pub fn LazyDbValue::get(self : LazyDbValue) -> DbValue {
   let return_area = mbt_ffi_malloc(56)
   wasmImportMethodLazyDbValueGet(handle, return_area)
 
-  let lifted38 = match mbt_ffi_load8_u(return_area + 0) {
+  let lifted42 = match mbt_ffi_load8_u(return_area + 0) {
     0 => DbValue::Character(mbt_ffi_load8(return_area + 8) - 0x100)
     1 => DbValue::Int2(mbt_ffi_load16(return_area + 8) - 0x10000)
     2 => DbValue::Int4(mbt_ffi_load32(return_area + 8))
@@ -2167,9 +2230,42 @@ pub fn LazyDbValue::get(self : LazyDbValue) -> DbValue {
       })
     }
     41 => DbValue::Null
+    42 => {
+      let result38 = mbt_ffi_ptr2float_array(
+        mbt_ffi_load32(return_area + 8),
+        mbt_ffi_load32(return_area + 12),
+      )
+
+      DbValue::Vector(result38)
+    }
+    43 => {
+      let result39 = mbt_ffi_ptr2float_array(
+        mbt_ffi_load32(return_area + 8),
+        mbt_ffi_load32(return_area + 12),
+      )
+
+      DbValue::Halfvec(result39)
+    }
+    44 => {
+      let result40 = mbt_ffi_ptr2int_array(
+        mbt_ffi_load32(return_area + 12),
+        mbt_ffi_load32(return_area + 16),
+      )
+
+      let result41 = mbt_ffi_ptr2float_array(
+        mbt_ffi_load32(return_area + 20),
+        mbt_ffi_load32(return_area + 24),
+      )
+
+      DbValue::Sparsevec(SparseVec::{
+        dim: mbt_ffi_load32(return_area + 8),
+        indices: result40,
+        values: result41,
+      })
+    }
     _ => panic()
   }
-  let ret = lifted38
+  let ret = lifted42
   mbt_ffi_free(return_area)
   return ret
 }
@@ -2180,7 +2276,7 @@ pub fn LazyDbColumnType::lazy_db_column_type(
 ) -> LazyDbColumnType {
   let cleanup_list : Array[Int32] = []
 
-  let (lowered, lowered47, lowered48, lowered49, lowered50) = match value {
+  let (lowered, lowered50, lowered51, lowered52, lowered53) = match value {
     Character => (0, 0, 0, 0, 0)
     Int2 => (1, 0, 0, 0, 0)
     Int4 => (2, 0, 0, 0, 0)
@@ -2271,9 +2367,12 @@ pub fn LazyDbColumnType::lazy_db_column_type(
 
       (40, ptr45, payload44.name.length(), handle46, 0)
     }
+    Vector => (41, 0, 0, 0, 0)
+    Halfvec => (42, 0, 0, 0, 0)
+    Sparsevec => (43, 0, 0, 0, 0)
   }
   let result : Int32 = wasmImportConstructorLazyDbColumnType(
-    lowered, lowered47, lowered48, lowered49, lowered50,
+    lowered, lowered50, lowered51, lowered52, lowered53,
   )
   let ret = LazyDbColumnType::LazyDbColumnType(result)
 
@@ -2391,6 +2490,9 @@ pub fn LazyDbColumnType::get(self : LazyDbColumnType) -> DbColumnType {
         ),
       })
     }
+    41 => DbColumnType::Vector
+    42 => DbColumnType::Halfvec
+    43 => DbColumnType::Sparsevec
     _ => panic()
   }
   let ret = lifted
@@ -2399,1822 +2501,20 @@ pub fn LazyDbColumnType::get(self : LazyDbColumnType) -> DbColumnType {
 }
 
 ///|
-pub fn DbResultStream::get_columns(self : DbResultStream) -> Array[DbColumn] {
+pub fn DbResultStream::get_columns(
+  self : DbResultStream,
+) -> Result[Array[DbColumn], Error_] {
   let DbResultStream(handle) = self
-  let return_area = mbt_ffi_malloc(8)
+  let return_area = mbt_ffi_malloc(16)
   wasmImportMethodDbResultStreamGetColumns(handle, return_area)
 
-  let array6 : Array[DbColumn] = []
-  for index7 = 0; index7 < mbt_ffi_load32(return_area + 4); index7 = index7 + 1 {
-    let iter_base = mbt_ffi_load32(return_area + 0) + index7 * 48
-
-    let result = mbt_ffi_ptr2str(
-      mbt_ffi_load32(iter_base + 8),
-      mbt_ffi_load32(iter_base + 12),
-    )
-
-    let lifted = match mbt_ffi_load8_u(iter_base + 16) {
-      0 => DbColumnType::Character
-      1 => DbColumnType::Int2
-      2 => DbColumnType::Int4
-      3 => DbColumnType::Int8
-      4 => DbColumnType::Float4
-      5 => DbColumnType::Float8
-      6 => DbColumnType::Numeric
-      7 => DbColumnType::Boolean
-      8 => DbColumnType::Text
-      9 => DbColumnType::Varchar
-      10 => DbColumnType::Bpchar
-      11 => DbColumnType::Timestamp
-      12 => DbColumnType::Timestamptz
-      13 => DbColumnType::Date
-      14 => DbColumnType::Time
-      15 => DbColumnType::Timetz
-      16 => DbColumnType::Interval
-      17 => DbColumnType::Bytea
-      18 => DbColumnType::Uuid
-      19 => DbColumnType::Xml
-      20 => DbColumnType::Json
-      21 => DbColumnType::Jsonb
-      22 => DbColumnType::Jsonpath
-      23 => DbColumnType::Inet
-      24 => DbColumnType::Cidr
-      25 => DbColumnType::Macaddr
-      26 => DbColumnType::Bit
-      27 => DbColumnType::Varbit
-      28 => DbColumnType::Int4range
-      29 => DbColumnType::Int8range
-      30 => DbColumnType::Numrange
-      31 => DbColumnType::Tsrange
-      32 => DbColumnType::Tstzrange
-      33 => DbColumnType::Daterange
-      34 => DbColumnType::Money
-      35 => DbColumnType::Oid
-      36 => {
-        let result0 = mbt_ffi_ptr2str(
-          mbt_ffi_load32(iter_base + 20),
-          mbt_ffi_load32(iter_base + 24),
-        )
-
-        DbColumnType::Enumeration(EnumerationType::{ name: result0, })
-      }
-      37 => {
-        let result1 = mbt_ffi_ptr2str(
-          mbt_ffi_load32(iter_base + 20),
-          mbt_ffi_load32(iter_base + 24),
-        )
-
-        let array : Array[(String, LazyDbColumnType)] = []
-        for index = 0; index < mbt_ffi_load32(iter_base + 32); index = index + 1 {
-          let iter_base = mbt_ffi_load32(iter_base + 28) + index * 12
-
-          let result2 = mbt_ffi_ptr2str(
-            mbt_ffi_load32(iter_base + 0),
-            mbt_ffi_load32(iter_base + 4),
-          )
-
-          array.push(
-            (
-              result2,
-              LazyDbColumnType::LazyDbColumnType(mbt_ffi_load32(iter_base + 8)),
-            ),
-          )
-        }
-        mbt_ffi_free(mbt_ffi_load32(iter_base + 28))
-
-        DbColumnType::Composite(CompositeType::{
-          name: result1,
-          attributes: array,
-        })
-      }
-      38 => {
-        let result3 = mbt_ffi_ptr2str(
-          mbt_ffi_load32(iter_base + 20),
-          mbt_ffi_load32(iter_base + 24),
-        )
-
-        DbColumnType::Domain(DomainType::{
-          name: result3,
-          base_type: LazyDbColumnType::LazyDbColumnType(
-            mbt_ffi_load32(iter_base + 28),
-          ),
-        })
-      }
-      39 =>
-        DbColumnType::Array(
-          LazyDbColumnType::LazyDbColumnType(mbt_ffi_load32(iter_base + 20)),
-        )
-      40 => {
-        let result4 = mbt_ffi_ptr2str(
-          mbt_ffi_load32(iter_base + 20),
-          mbt_ffi_load32(iter_base + 24),
-        )
-
-        DbColumnType::Range(RangeType::{
-          name: result4,
-          base_type: LazyDbColumnType::LazyDbColumnType(
-            mbt_ffi_load32(iter_base + 28),
-          ),
-        })
-      }
-      _ => panic()
-    }
-
-    let result5 = mbt_ffi_ptr2str(
-      mbt_ffi_load32(iter_base + 36),
-      mbt_ffi_load32(iter_base + 40),
-    )
-
-    array6.push(DbColumn::{
-      ordinal: mbt_ffi_load64(iter_base + 0).reinterpret_as_uint64(),
-      name: result,
-      db_type: lifted,
-      db_type_name: result5,
-    })
-  }
-  mbt_ffi_free(mbt_ffi_load32(return_area + 0))
-  let ret = array6
-  mbt_ffi_free(return_area)
-  return ret
-}
-
-///|
-pub fn DbResultStream::get_next(self : DbResultStream) -> Array[DbRow]? {
-  let DbResultStream(handle) = self
-  let return_area = mbt_ffi_malloc(12)
-  wasmImportMethodDbResultStreamGetNext(handle, return_area)
-
-  let lifted43 : Array[DbRow]? = match mbt_ffi_load8_u(return_area + 0) {
-    0 => Option::None
-    1 => {
-      let array41 : Array[DbRow] = []
-      for index42 = 0
-          index42 < mbt_ffi_load32(return_area + 8)
-          index42 = index42 + 1 {
-        let iter_base = mbt_ffi_load32(return_area + 4) + index42 * 8
-
-        let array39 : Array[DbValue] = []
-        for index40 = 0
-            index40 < mbt_ffi_load32(iter_base + 4)
-            index40 = index40 + 1 {
-          let iter_base = mbt_ffi_load32(iter_base + 0) + index40 * 56
-
-          let lifted38 = match mbt_ffi_load8_u(iter_base + 0) {
-            0 => DbValue::Character(mbt_ffi_load8(iter_base + 8) - 0x100)
-            1 => DbValue::Int2(mbt_ffi_load16(iter_base + 8) - 0x10000)
-            2 => DbValue::Int4(mbt_ffi_load32(iter_base + 8))
-            3 => DbValue::Int8(mbt_ffi_load64(iter_base + 8))
-            4 => DbValue::Float4(mbt_ffi_loadf32(iter_base + 8))
-            5 => DbValue::Float8(mbt_ffi_loadf64(iter_base + 8))
-            6 => {
-              let result = mbt_ffi_ptr2str(
-                mbt_ffi_load32(iter_base + 8),
-                mbt_ffi_load32(iter_base + 12),
-              )
-
-              DbValue::Numeric(result)
-            }
-            7 => DbValue::Boolean(mbt_ffi_load8_u(iter_base + 8) != 0)
-            8 => {
-              let result0 = mbt_ffi_ptr2str(
-                mbt_ffi_load32(iter_base + 8),
-                mbt_ffi_load32(iter_base + 12),
-              )
-
-              DbValue::Text(result0)
-            }
-            9 => {
-              let result1 = mbt_ffi_ptr2str(
-                mbt_ffi_load32(iter_base + 8),
-                mbt_ffi_load32(iter_base + 12),
-              )
-
-              DbValue::Varchar(result1)
-            }
-            10 => {
-              let result2 = mbt_ffi_ptr2str(
-                mbt_ffi_load32(iter_base + 8),
-                mbt_ffi_load32(iter_base + 12),
-              )
-
-              DbValue::Bpchar(result2)
-            }
-            11 =>
-              DbValue::Timestamp(@types.Timestamp::{
-                date: @types.Date::{
-                  year: mbt_ffi_load32(iter_base + 8),
-                  month: mbt_ffi_load8_u(iter_base + 12).to_byte(),
-                  day: mbt_ffi_load8_u(iter_base + 13).to_byte(),
-                },
-                time: @types.Time::{
-                  hour: mbt_ffi_load8_u(iter_base + 16).to_byte(),
-                  minute: mbt_ffi_load8_u(iter_base + 17).to_byte(),
-                  second: mbt_ffi_load8_u(iter_base + 18).to_byte(),
-                  nanosecond: mbt_ffi_load32(iter_base + 20).reinterpret_as_uint(),
-                },
-              })
-            12 =>
-              DbValue::Timestamptz(@types.Timestamptz::{
-                timestamp: @types.Timestamp::{
-                  date: @types.Date::{
-                    year: mbt_ffi_load32(iter_base + 8),
-                    month: mbt_ffi_load8_u(iter_base + 12).to_byte(),
-                    day: mbt_ffi_load8_u(iter_base + 13).to_byte(),
-                  },
-                  time: @types.Time::{
-                    hour: mbt_ffi_load8_u(iter_base + 16).to_byte(),
-                    minute: mbt_ffi_load8_u(iter_base + 17).to_byte(),
-                    second: mbt_ffi_load8_u(iter_base + 18).to_byte(),
-                    nanosecond: mbt_ffi_load32(iter_base + 20).reinterpret_as_uint(),
-                  },
-                },
-                offset: mbt_ffi_load32(iter_base + 24),
-              })
-            13 =>
-              DbValue::Date(@types.Date::{
-                year: mbt_ffi_load32(iter_base + 8),
-                month: mbt_ffi_load8_u(iter_base + 12).to_byte(),
-                day: mbt_ffi_load8_u(iter_base + 13).to_byte(),
-              })
-            14 =>
-              DbValue::Time(@types.Time::{
-                hour: mbt_ffi_load8_u(iter_base + 8).to_byte(),
-                minute: mbt_ffi_load8_u(iter_base + 9).to_byte(),
-                second: mbt_ffi_load8_u(iter_base + 10).to_byte(),
-                nanosecond: mbt_ffi_load32(iter_base + 12).reinterpret_as_uint(),
-              })
-            15 =>
-              DbValue::Timetz(@types.Timetz::{
-                time: @types.Time::{
-                  hour: mbt_ffi_load8_u(iter_base + 8).to_byte(),
-                  minute: mbt_ffi_load8_u(iter_base + 9).to_byte(),
-                  second: mbt_ffi_load8_u(iter_base + 10).to_byte(),
-                  nanosecond: mbt_ffi_load32(iter_base + 12).reinterpret_as_uint(),
-                },
-                offset: mbt_ffi_load32(iter_base + 16),
-              })
-            16 =>
-              DbValue::Interval(Interval::{
-                months: mbt_ffi_load32(iter_base + 8),
-                days: mbt_ffi_load32(iter_base + 12),
-                microseconds: mbt_ffi_load64(iter_base + 16),
-              })
-            17 => {
-              let result3 = mbt_ffi_ptr2bytes(
-                mbt_ffi_load32(iter_base + 8),
-                mbt_ffi_load32(iter_base + 12),
-              )
-
-              DbValue::Bytea(result3)
-            }
-            18 => {
-              let result4 = mbt_ffi_ptr2str(
-                mbt_ffi_load32(iter_base + 8),
-                mbt_ffi_load32(iter_base + 12),
-              )
-
-              DbValue::Json(result4)
-            }
-            19 => {
-              let result5 = mbt_ffi_ptr2str(
-                mbt_ffi_load32(iter_base + 8),
-                mbt_ffi_load32(iter_base + 12),
-              )
-
-              DbValue::Jsonb(result5)
-            }
-            20 => {
-              let result6 = mbt_ffi_ptr2str(
-                mbt_ffi_load32(iter_base + 8),
-                mbt_ffi_load32(iter_base + 12),
-              )
-
-              DbValue::Jsonpath(result6)
-            }
-            21 => {
-              let result7 = mbt_ffi_ptr2str(
-                mbt_ffi_load32(iter_base + 8),
-                mbt_ffi_load32(iter_base + 12),
-              )
-
-              DbValue::Xml(result7)
-            }
-            22 =>
-              DbValue::Uuid(@types.Uuid::{
-                high_bits: mbt_ffi_load64(iter_base + 8).reinterpret_as_uint64(),
-                low_bits: mbt_ffi_load64(iter_base + 16).reinterpret_as_uint64(),
-              })
-            23 => {
-              let lifted = match mbt_ffi_load8_u(iter_base + 8) {
-                0 =>
-                  @types.IpAddress::Ipv4(
-                    (
-                      mbt_ffi_load8_u(iter_base + 10).to_byte(),
-                      mbt_ffi_load8_u(iter_base + 11).to_byte(),
-                      mbt_ffi_load8_u(iter_base + 12).to_byte(),
-                      mbt_ffi_load8_u(iter_base + 13).to_byte(),
-                    ),
-                  )
-                1 =>
-                  @types.IpAddress::Ipv6(
-                    (
-                      mbt_ffi_load16_u(iter_base + 10)
-                      .land(0xFFFF)
-                      .reinterpret_as_uint(),
-                      mbt_ffi_load16_u(iter_base + 12)
-                      .land(0xFFFF)
-                      .reinterpret_as_uint(),
-                      mbt_ffi_load16_u(iter_base + 14)
-                      .land(0xFFFF)
-                      .reinterpret_as_uint(),
-                      mbt_ffi_load16_u(iter_base + 16)
-                      .land(0xFFFF)
-                      .reinterpret_as_uint(),
-                      mbt_ffi_load16_u(iter_base + 18)
-                      .land(0xFFFF)
-                      .reinterpret_as_uint(),
-                      mbt_ffi_load16_u(iter_base + 20)
-                      .land(0xFFFF)
-                      .reinterpret_as_uint(),
-                      mbt_ffi_load16_u(iter_base + 22)
-                      .land(0xFFFF)
-                      .reinterpret_as_uint(),
-                      mbt_ffi_load16_u(iter_base + 24)
-                      .land(0xFFFF)
-                      .reinterpret_as_uint(),
-                    ),
-                  )
-                _ => panic()
-              }
-
-              DbValue::Inet(lifted)
-            }
-            24 => {
-              let lifted8 = match mbt_ffi_load8_u(iter_base + 8) {
-                0 =>
-                  @types.IpAddress::Ipv4(
-                    (
-                      mbt_ffi_load8_u(iter_base + 10).to_byte(),
-                      mbt_ffi_load8_u(iter_base + 11).to_byte(),
-                      mbt_ffi_load8_u(iter_base + 12).to_byte(),
-                      mbt_ffi_load8_u(iter_base + 13).to_byte(),
-                    ),
-                  )
-                1 =>
-                  @types.IpAddress::Ipv6(
-                    (
-                      mbt_ffi_load16_u(iter_base + 10)
-                      .land(0xFFFF)
-                      .reinterpret_as_uint(),
-                      mbt_ffi_load16_u(iter_base + 12)
-                      .land(0xFFFF)
-                      .reinterpret_as_uint(),
-                      mbt_ffi_load16_u(iter_base + 14)
-                      .land(0xFFFF)
-                      .reinterpret_as_uint(),
-                      mbt_ffi_load16_u(iter_base + 16)
-                      .land(0xFFFF)
-                      .reinterpret_as_uint(),
-                      mbt_ffi_load16_u(iter_base + 18)
-                      .land(0xFFFF)
-                      .reinterpret_as_uint(),
-                      mbt_ffi_load16_u(iter_base + 20)
-                      .land(0xFFFF)
-                      .reinterpret_as_uint(),
-                      mbt_ffi_load16_u(iter_base + 22)
-                      .land(0xFFFF)
-                      .reinterpret_as_uint(),
-                      mbt_ffi_load16_u(iter_base + 24)
-                      .land(0xFFFF)
-                      .reinterpret_as_uint(),
-                    ),
-                  )
-                _ => panic()
-              }
-
-              DbValue::Cidr(lifted8)
-            }
-            25 =>
-              DbValue::Macaddr(@types.MacAddress::{
-                octets: (
-                  mbt_ffi_load8_u(iter_base + 8).to_byte(),
-                  mbt_ffi_load8_u(iter_base + 9).to_byte(),
-                  mbt_ffi_load8_u(iter_base + 10).to_byte(),
-                  mbt_ffi_load8_u(iter_base + 11).to_byte(),
-                  mbt_ffi_load8_u(iter_base + 12).to_byte(),
-                  mbt_ffi_load8_u(iter_base + 13).to_byte(),
-                ),
-              })
-            26 => {
-              let array : Array[Bool] = []
-              for index = 0
-                  index < mbt_ffi_load32(iter_base + 12)
-                  index = index + 1 {
-                let iter_base = mbt_ffi_load32(iter_base + 8) + index * 1
-
-                array.push(mbt_ffi_load8_u(iter_base + 0) != 0)
-              }
-              mbt_ffi_free(mbt_ffi_load32(iter_base + 8))
-
-              DbValue::Bit(array)
-            }
-            27 => {
-              let array9 : Array[Bool] = []
-              for index10 = 0
-                  index10 < mbt_ffi_load32(iter_base + 12)
-                  index10 = index10 + 1 {
-                let iter_base = mbt_ffi_load32(iter_base + 8) + index10 * 1
-
-                array9.push(mbt_ffi_load8_u(iter_base + 0) != 0)
-              }
-              mbt_ffi_free(mbt_ffi_load32(iter_base + 8))
-
-              DbValue::Varbit(array9)
-            }
-            28 => {
-              let lifted11 = match mbt_ffi_load8_u(iter_base + 8) {
-                0 => Int4bound::Included(mbt_ffi_load32(iter_base + 12))
-                1 => Int4bound::Excluded(mbt_ffi_load32(iter_base + 12))
-                2 => Int4bound::Unbounded
-                _ => panic()
-              }
-
-              let lifted12 = match mbt_ffi_load8_u(iter_base + 16) {
-                0 => Int4bound::Included(mbt_ffi_load32(iter_base + 20))
-                1 => Int4bound::Excluded(mbt_ffi_load32(iter_base + 20))
-                2 => Int4bound::Unbounded
-                _ => panic()
-              }
-
-              DbValue::Int4range(Int4range::{ start: lifted11, end: lifted12, })
-            }
-            29 => {
-              let lifted13 = match mbt_ffi_load8_u(iter_base + 8) {
-                0 => Int8bound::Included(mbt_ffi_load64(iter_base + 16))
-                1 => Int8bound::Excluded(mbt_ffi_load64(iter_base + 16))
-                2 => Int8bound::Unbounded
-                _ => panic()
-              }
-
-              let lifted14 = match mbt_ffi_load8_u(iter_base + 24) {
-                0 => Int8bound::Included(mbt_ffi_load64(iter_base + 32))
-                1 => Int8bound::Excluded(mbt_ffi_load64(iter_base + 32))
-                2 => Int8bound::Unbounded
-                _ => panic()
-              }
-
-              DbValue::Int8range(Int8range::{ start: lifted13, end: lifted14, })
-            }
-            30 => {
-              let lifted17 = match mbt_ffi_load8_u(iter_base + 8) {
-                0 => {
-                  let result15 = mbt_ffi_ptr2str(
-                    mbt_ffi_load32(iter_base + 12),
-                    mbt_ffi_load32(iter_base + 16),
-                  )
-
-                  Numbound::Included(result15)
-                }
-                1 => {
-                  let result16 = mbt_ffi_ptr2str(
-                    mbt_ffi_load32(iter_base + 12),
-                    mbt_ffi_load32(iter_base + 16),
-                  )
-
-                  Numbound::Excluded(result16)
-                }
-                2 => Numbound::Unbounded
-                _ => panic()
-              }
-
-              let lifted20 = match mbt_ffi_load8_u(iter_base + 20) {
-                0 => {
-                  let result18 = mbt_ffi_ptr2str(
-                    mbt_ffi_load32(iter_base + 24),
-                    mbt_ffi_load32(iter_base + 28),
-                  )
-
-                  Numbound::Included(result18)
-                }
-                1 => {
-                  let result19 = mbt_ffi_ptr2str(
-                    mbt_ffi_load32(iter_base + 24),
-                    mbt_ffi_load32(iter_base + 28),
-                  )
-
-                  Numbound::Excluded(result19)
-                }
-                2 => Numbound::Unbounded
-                _ => panic()
-              }
-
-              DbValue::Numrange(Numrange::{ start: lifted17, end: lifted20, })
-            }
-            31 => {
-              let lifted21 = match mbt_ffi_load8_u(iter_base + 8) {
-                0 =>
-                  Tsbound::Included(@types.Timestamp::{
-                    date: @types.Date::{
-                      year: mbt_ffi_load32(iter_base + 12),
-                      month: mbt_ffi_load8_u(iter_base + 16).to_byte(),
-                      day: mbt_ffi_load8_u(iter_base + 17).to_byte(),
-                    },
-                    time: @types.Time::{
-                      hour: mbt_ffi_load8_u(iter_base + 20).to_byte(),
-                      minute: mbt_ffi_load8_u(iter_base + 21).to_byte(),
-                      second: mbt_ffi_load8_u(iter_base + 22).to_byte(),
-                      nanosecond: mbt_ffi_load32(iter_base + 24).reinterpret_as_uint(),
-                    },
-                  })
-                1 =>
-                  Tsbound::Excluded(@types.Timestamp::{
-                    date: @types.Date::{
-                      year: mbt_ffi_load32(iter_base + 12),
-                      month: mbt_ffi_load8_u(iter_base + 16).to_byte(),
-                      day: mbt_ffi_load8_u(iter_base + 17).to_byte(),
-                    },
-                    time: @types.Time::{
-                      hour: mbt_ffi_load8_u(iter_base + 20).to_byte(),
-                      minute: mbt_ffi_load8_u(iter_base + 21).to_byte(),
-                      second: mbt_ffi_load8_u(iter_base + 22).to_byte(),
-                      nanosecond: mbt_ffi_load32(iter_base + 24).reinterpret_as_uint(),
-                    },
-                  })
-                2 => Tsbound::Unbounded
-                _ => panic()
-              }
-
-              let lifted22 = match mbt_ffi_load8_u(iter_base + 28) {
-                0 =>
-                  Tsbound::Included(@types.Timestamp::{
-                    date: @types.Date::{
-                      year: mbt_ffi_load32(iter_base + 32),
-                      month: mbt_ffi_load8_u(iter_base + 36).to_byte(),
-                      day: mbt_ffi_load8_u(iter_base + 37).to_byte(),
-                    },
-                    time: @types.Time::{
-                      hour: mbt_ffi_load8_u(iter_base + 40).to_byte(),
-                      minute: mbt_ffi_load8_u(iter_base + 41).to_byte(),
-                      second: mbt_ffi_load8_u(iter_base + 42).to_byte(),
-                      nanosecond: mbt_ffi_load32(iter_base + 44).reinterpret_as_uint(),
-                    },
-                  })
-                1 =>
-                  Tsbound::Excluded(@types.Timestamp::{
-                    date: @types.Date::{
-                      year: mbt_ffi_load32(iter_base + 32),
-                      month: mbt_ffi_load8_u(iter_base + 36).to_byte(),
-                      day: mbt_ffi_load8_u(iter_base + 37).to_byte(),
-                    },
-                    time: @types.Time::{
-                      hour: mbt_ffi_load8_u(iter_base + 40).to_byte(),
-                      minute: mbt_ffi_load8_u(iter_base + 41).to_byte(),
-                      second: mbt_ffi_load8_u(iter_base + 42).to_byte(),
-                      nanosecond: mbt_ffi_load32(iter_base + 44).reinterpret_as_uint(),
-                    },
-                  })
-                2 => Tsbound::Unbounded
-                _ => panic()
-              }
-
-              DbValue::Tsrange(Tsrange::{ start: lifted21, end: lifted22, })
-            }
-            32 => {
-              let lifted23 = match mbt_ffi_load8_u(iter_base + 8) {
-                0 =>
-                  Tstzbound::Included(@types.Timestamptz::{
-                    timestamp: @types.Timestamp::{
-                      date: @types.Date::{
-                        year: mbt_ffi_load32(iter_base + 12),
-                        month: mbt_ffi_load8_u(iter_base + 16).to_byte(),
-                        day: mbt_ffi_load8_u(iter_base + 17).to_byte(),
-                      },
-                      time: @types.Time::{
-                        hour: mbt_ffi_load8_u(iter_base + 20).to_byte(),
-                        minute: mbt_ffi_load8_u(iter_base + 21).to_byte(),
-                        second: mbt_ffi_load8_u(iter_base + 22).to_byte(),
-                        nanosecond: mbt_ffi_load32(iter_base + 24).reinterpret_as_uint(),
-                      },
-                    },
-                    offset: mbt_ffi_load32(iter_base + 28),
-                  })
-                1 =>
-                  Tstzbound::Excluded(@types.Timestamptz::{
-                    timestamp: @types.Timestamp::{
-                      date: @types.Date::{
-                        year: mbt_ffi_load32(iter_base + 12),
-                        month: mbt_ffi_load8_u(iter_base + 16).to_byte(),
-                        day: mbt_ffi_load8_u(iter_base + 17).to_byte(),
-                      },
-                      time: @types.Time::{
-                        hour: mbt_ffi_load8_u(iter_base + 20).to_byte(),
-                        minute: mbt_ffi_load8_u(iter_base + 21).to_byte(),
-                        second: mbt_ffi_load8_u(iter_base + 22).to_byte(),
-                        nanosecond: mbt_ffi_load32(iter_base + 24).reinterpret_as_uint(),
-                      },
-                    },
-                    offset: mbt_ffi_load32(iter_base + 28),
-                  })
-                2 => Tstzbound::Unbounded
-                _ => panic()
-              }
-
-              let lifted24 = match mbt_ffi_load8_u(iter_base + 32) {
-                0 =>
-                  Tstzbound::Included(@types.Timestamptz::{
-                    timestamp: @types.Timestamp::{
-                      date: @types.Date::{
-                        year: mbt_ffi_load32(iter_base + 36),
-                        month: mbt_ffi_load8_u(iter_base + 40).to_byte(),
-                        day: mbt_ffi_load8_u(iter_base + 41).to_byte(),
-                      },
-                      time: @types.Time::{
-                        hour: mbt_ffi_load8_u(iter_base + 44).to_byte(),
-                        minute: mbt_ffi_load8_u(iter_base + 45).to_byte(),
-                        second: mbt_ffi_load8_u(iter_base + 46).to_byte(),
-                        nanosecond: mbt_ffi_load32(iter_base + 48).reinterpret_as_uint(),
-                      },
-                    },
-                    offset: mbt_ffi_load32(iter_base + 52),
-                  })
-                1 =>
-                  Tstzbound::Excluded(@types.Timestamptz::{
-                    timestamp: @types.Timestamp::{
-                      date: @types.Date::{
-                        year: mbt_ffi_load32(iter_base + 36),
-                        month: mbt_ffi_load8_u(iter_base + 40).to_byte(),
-                        day: mbt_ffi_load8_u(iter_base + 41).to_byte(),
-                      },
-                      time: @types.Time::{
-                        hour: mbt_ffi_load8_u(iter_base + 44).to_byte(),
-                        minute: mbt_ffi_load8_u(iter_base + 45).to_byte(),
-                        second: mbt_ffi_load8_u(iter_base + 46).to_byte(),
-                        nanosecond: mbt_ffi_load32(iter_base + 48).reinterpret_as_uint(),
-                      },
-                    },
-                    offset: mbt_ffi_load32(iter_base + 52),
-                  })
-                2 => Tstzbound::Unbounded
-                _ => panic()
-              }
-
-              DbValue::Tstzrange(Tstzrange::{ start: lifted23, end: lifted24, })
-            }
-            33 => {
-              let lifted25 = match mbt_ffi_load8_u(iter_base + 8) {
-                0 =>
-                  Datebound::Included(@types.Date::{
-                    year: mbt_ffi_load32(iter_base + 12),
-                    month: mbt_ffi_load8_u(iter_base + 16).to_byte(),
-                    day: mbt_ffi_load8_u(iter_base + 17).to_byte(),
-                  })
-                1 =>
-                  Datebound::Excluded(@types.Date::{
-                    year: mbt_ffi_load32(iter_base + 12),
-                    month: mbt_ffi_load8_u(iter_base + 16).to_byte(),
-                    day: mbt_ffi_load8_u(iter_base + 17).to_byte(),
-                  })
-                2 => Datebound::Unbounded
-                _ => panic()
-              }
-
-              let lifted26 = match mbt_ffi_load8_u(iter_base + 20) {
-                0 =>
-                  Datebound::Included(@types.Date::{
-                    year: mbt_ffi_load32(iter_base + 24),
-                    month: mbt_ffi_load8_u(iter_base + 28).to_byte(),
-                    day: mbt_ffi_load8_u(iter_base + 29).to_byte(),
-                  })
-                1 =>
-                  Datebound::Excluded(@types.Date::{
-                    year: mbt_ffi_load32(iter_base + 24),
-                    month: mbt_ffi_load8_u(iter_base + 28).to_byte(),
-                    day: mbt_ffi_load8_u(iter_base + 29).to_byte(),
-                  })
-                2 => Datebound::Unbounded
-                _ => panic()
-              }
-
-              DbValue::Daterange(Daterange::{ start: lifted25, end: lifted26, })
-            }
-            34 => DbValue::Money(mbt_ffi_load64(iter_base + 8))
-            35 =>
-              DbValue::Oid(mbt_ffi_load32(iter_base + 8).reinterpret_as_uint())
-            36 => {
-              let result27 = mbt_ffi_ptr2str(
-                mbt_ffi_load32(iter_base + 8),
-                mbt_ffi_load32(iter_base + 12),
-              )
-
-              let result28 = mbt_ffi_ptr2str(
-                mbt_ffi_load32(iter_base + 16),
-                mbt_ffi_load32(iter_base + 20),
-              )
-
-              DbValue::Enumeration(Enumeration::{
-                name: result27,
-                value: result28,
-              })
-            }
-            37 => {
-              let result29 = mbt_ffi_ptr2str(
-                mbt_ffi_load32(iter_base + 8),
-                mbt_ffi_load32(iter_base + 12),
-              )
-
-              let array30 : Array[LazyDbValue] = []
-              for index31 = 0
-                  index31 < mbt_ffi_load32(iter_base + 20)
-                  index31 = index31 + 1 {
-                let iter_base = mbt_ffi_load32(iter_base + 16) + index31 * 4
-
-                array30.push(
-                  LazyDbValue::LazyDbValue(mbt_ffi_load32(iter_base + 0)),
-                )
-              }
-              mbt_ffi_free(mbt_ffi_load32(iter_base + 16))
-
-              DbValue::Composite(Composite::{ name: result29, values: array30, })
-            }
-            38 => {
-              let result32 = mbt_ffi_ptr2str(
-                mbt_ffi_load32(iter_base + 8),
-                mbt_ffi_load32(iter_base + 12),
-              )
-
-              DbValue::Domain(Domain::{
-                name: result32,
-                value: LazyDbValue::LazyDbValue(mbt_ffi_load32(iter_base + 16)),
-              })
-            }
-            39 => {
-              let array33 : Array[LazyDbValue] = []
-              for index34 = 0
-                  index34 < mbt_ffi_load32(iter_base + 12)
-                  index34 = index34 + 1 {
-                let iter_base = mbt_ffi_load32(iter_base + 8) + index34 * 4
-
-                array33.push(
-                  LazyDbValue::LazyDbValue(mbt_ffi_load32(iter_base + 0)),
-                )
-              }
-              mbt_ffi_free(mbt_ffi_load32(iter_base + 8))
-
-              DbValue::Array(array33)
-            }
-            40 => {
-              let result35 = mbt_ffi_ptr2str(
-                mbt_ffi_load32(iter_base + 8),
-                mbt_ffi_load32(iter_base + 12),
-              )
-
-              let lifted36 = match mbt_ffi_load8_u(iter_base + 16) {
-                0 =>
-                  ValueBound::Included(
-                    LazyDbValue::LazyDbValue(mbt_ffi_load32(iter_base + 20)),
-                  )
-                1 =>
-                  ValueBound::Excluded(
-                    LazyDbValue::LazyDbValue(mbt_ffi_load32(iter_base + 20)),
-                  )
-                2 => ValueBound::Unbounded
-                _ => panic()
-              }
-
-              let lifted37 = match mbt_ffi_load8_u(iter_base + 24) {
-                0 =>
-                  ValueBound::Included(
-                    LazyDbValue::LazyDbValue(mbt_ffi_load32(iter_base + 28)),
-                  )
-                1 =>
-                  ValueBound::Excluded(
-                    LazyDbValue::LazyDbValue(mbt_ffi_load32(iter_base + 28)),
-                  )
-                2 => ValueBound::Unbounded
-                _ => panic()
-              }
-
-              DbValue::Range(Range::{
-                name: result35,
-                value: ValuesRange::{ start: lifted36, end: lifted37, },
-              })
-            }
-            41 => DbValue::Null
-            _ => panic()
-          }
-
-          array39.push(lifted38)
-        }
-        mbt_ffi_free(mbt_ffi_load32(iter_base + 0))
-
-        array41.push(DbRow::{ values: array39, })
-      }
-      mbt_ffi_free(mbt_ffi_load32(return_area + 4))
-
-      Option::Some(array41)
-    }
-    _ => panic()
-  }
-  let ret = lifted43
-  mbt_ffi_free(return_area)
-  return ret
-}
-
-///|
-pub fn DbConnection::open(address : String) -> Result[DbConnection, Error_] {
-  let ptr = mbt_ffi_str2ptr(address)
-  let return_area = mbt_ffi_malloc(16)
-  wasmImportStaticDbConnectionOpen(ptr, address.length(), return_area)
-
-  let lifted4 = match mbt_ffi_load8_u(return_area + 0) {
-    0 => Result::Ok(DbConnection::DbConnection(mbt_ffi_load32(return_area + 4)))
-    1 => {
-      let lifted = match mbt_ffi_load8_u(return_area + 4) {
-        0 => {
-          let result = mbt_ffi_ptr2str(
-            mbt_ffi_load32(return_area + 8),
-            mbt_ffi_load32(return_area + 12),
-          )
-
-          Error_::ConnectionFailure(result)
-        }
-        1 => {
-          let result0 = mbt_ffi_ptr2str(
-            mbt_ffi_load32(return_area + 8),
-            mbt_ffi_load32(return_area + 12),
-          )
-
-          Error_::QueryParameterFailure(result0)
-        }
-        2 => {
-          let result1 = mbt_ffi_ptr2str(
-            mbt_ffi_load32(return_area + 8),
-            mbt_ffi_load32(return_area + 12),
-          )
-
-          Error_::QueryExecutionFailure(result1)
-        }
-        3 => {
-          let result2 = mbt_ffi_ptr2str(
-            mbt_ffi_load32(return_area + 8),
-            mbt_ffi_load32(return_area + 12),
-          )
-
-          Error_::QueryResponseFailure(result2)
-        }
-        4 => {
-          let result3 = mbt_ffi_ptr2str(
-            mbt_ffi_load32(return_area + 8),
-            mbt_ffi_load32(return_area + 12),
-          )
-
-          Error_::Other(result3)
-        }
-        _ => panic()
-      }
-
-      Result::Err(lifted)
-    }
-    _ => panic()
-  }
-  let ret = lifted4
-  mbt_ffi_free(ptr)
-  mbt_ffi_free(return_area)
-  return ret
-}
-
-///|
-pub fn DbConnection::query(
-  self : DbConnection,
-  statement : String,
-  params : Array[DbValue],
-) -> Result[DbResult, Error_] {
-  let cleanup_list : Array[Int32] = []
-
-  let DbConnection(handle) = self
-
-  let ptr = mbt_ffi_str2ptr(statement)
-
-  let address118 = mbt_ffi_malloc(params.length() * 56)
-  for index119 = 0; index119 < params.length(); index119 = index119 + 1 {
-    let iter_elem : DbValue = params[index119]
-    let iter_base = address118 + index119 * 56
-
-    match iter_elem {
-      Character(payload) => {
-        mbt_ffi_store8(iter_base + 0, 0)
-        mbt_ffi_store8(iter_base + 8, mbt_ffi_extend8(payload))
-
-        ()
-      }
-      Int2(payload0) => {
-        mbt_ffi_store8(iter_base + 0, 1)
-        mbt_ffi_store16(iter_base + 8, mbt_ffi_extend16(payload0))
-
-        ()
-      }
-      Int4(payload1) => {
-        mbt_ffi_store8(iter_base + 0, 2)
-        mbt_ffi_store32(iter_base + 8, payload1)
-
-        ()
-      }
-      Int8(payload2) => {
-        mbt_ffi_store8(iter_base + 0, 3)
-        mbt_ffi_store64(iter_base + 8, payload2)
-
-        ()
-      }
-      Float4(payload3) => {
-        mbt_ffi_store8(iter_base + 0, 4)
-        mbt_ffi_storef32(iter_base + 8, payload3)
-
-        ()
-      }
-      Float8(payload4) => {
-        mbt_ffi_store8(iter_base + 0, 5)
-        mbt_ffi_storef64(iter_base + 8, payload4)
-
-        ()
-      }
-      Numeric(payload5) => {
-        mbt_ffi_store8(iter_base + 0, 6)
-
-        let ptr6 = mbt_ffi_str2ptr(payload5)
-        mbt_ffi_store32(iter_base + 12, payload5.length())
-        mbt_ffi_store32(iter_base + 8, ptr6)
-        cleanup_list.push(ptr6)
-
-        ()
-      }
-      Boolean(payload7) => {
-        mbt_ffi_store8(iter_base + 0, 7)
-        mbt_ffi_store8(iter_base + 8, if payload7 { 1 } else { 0 })
-
-        ()
-      }
-      Text(payload8) => {
-        mbt_ffi_store8(iter_base + 0, 8)
-
-        let ptr9 = mbt_ffi_str2ptr(payload8)
-        mbt_ffi_store32(iter_base + 12, payload8.length())
-        mbt_ffi_store32(iter_base + 8, ptr9)
-        cleanup_list.push(ptr9)
-
-        ()
-      }
-      Varchar(payload10) => {
-        mbt_ffi_store8(iter_base + 0, 9)
-
-        let ptr11 = mbt_ffi_str2ptr(payload10)
-        mbt_ffi_store32(iter_base + 12, payload10.length())
-        mbt_ffi_store32(iter_base + 8, ptr11)
-        cleanup_list.push(ptr11)
-
-        ()
-      }
-      Bpchar(payload12) => {
-        mbt_ffi_store8(iter_base + 0, 10)
-
-        let ptr13 = mbt_ffi_str2ptr(payload12)
-        mbt_ffi_store32(iter_base + 12, payload12.length())
-        mbt_ffi_store32(iter_base + 8, ptr13)
-        cleanup_list.push(ptr13)
-
-        ()
-      }
-      Timestamp(payload14) => {
-        mbt_ffi_store8(iter_base + 0, 11)
-        mbt_ffi_store32(iter_base + 8, payload14.date.year)
-        mbt_ffi_store8(iter_base + 12, payload14.date.month.to_int())
-        mbt_ffi_store8(iter_base + 13, payload14.date.day.to_int())
-        mbt_ffi_store8(iter_base + 16, payload14.time.hour.to_int())
-        mbt_ffi_store8(iter_base + 17, payload14.time.minute.to_int())
-        mbt_ffi_store8(iter_base + 18, payload14.time.second.to_int())
-        mbt_ffi_store32(
-          iter_base + 20,
-          payload14.time.nanosecond.reinterpret_as_int(),
-        )
-
-        ()
-      }
-      Timestamptz(payload15) => {
-        mbt_ffi_store8(iter_base + 0, 12)
-        mbt_ffi_store32(iter_base + 8, payload15.timestamp.date.year)
-        mbt_ffi_store8(iter_base + 12, payload15.timestamp.date.month.to_int())
-        mbt_ffi_store8(iter_base + 13, payload15.timestamp.date.day.to_int())
-        mbt_ffi_store8(iter_base + 16, payload15.timestamp.time.hour.to_int())
-        mbt_ffi_store8(iter_base + 17, payload15.timestamp.time.minute.to_int())
-        mbt_ffi_store8(iter_base + 18, payload15.timestamp.time.second.to_int())
-        mbt_ffi_store32(
-          iter_base + 20,
-          payload15.timestamp.time.nanosecond.reinterpret_as_int(),
-        )
-        mbt_ffi_store32(iter_base + 24, payload15.offset)
-
-        ()
-      }
-      Date(payload16) => {
-        mbt_ffi_store8(iter_base + 0, 13)
-        mbt_ffi_store32(iter_base + 8, payload16.year)
-        mbt_ffi_store8(iter_base + 12, payload16.month.to_int())
-        mbt_ffi_store8(iter_base + 13, payload16.day.to_int())
-
-        ()
-      }
-      Time(payload17) => {
-        mbt_ffi_store8(iter_base + 0, 14)
-        mbt_ffi_store8(iter_base + 8, payload17.hour.to_int())
-        mbt_ffi_store8(iter_base + 9, payload17.minute.to_int())
-        mbt_ffi_store8(iter_base + 10, payload17.second.to_int())
-        mbt_ffi_store32(
-          iter_base + 12,
-          payload17.nanosecond.reinterpret_as_int(),
-        )
-
-        ()
-      }
-      Timetz(payload18) => {
-        mbt_ffi_store8(iter_base + 0, 15)
-        mbt_ffi_store8(iter_base + 8, payload18.time.hour.to_int())
-        mbt_ffi_store8(iter_base + 9, payload18.time.minute.to_int())
-        mbt_ffi_store8(iter_base + 10, payload18.time.second.to_int())
-        mbt_ffi_store32(
-          iter_base + 12,
-          payload18.time.nanosecond.reinterpret_as_int(),
-        )
-        mbt_ffi_store32(iter_base + 16, payload18.offset)
-
-        ()
-      }
-      Interval(payload19) => {
-        mbt_ffi_store8(iter_base + 0, 16)
-        mbt_ffi_store32(iter_base + 8, payload19.months)
-        mbt_ffi_store32(iter_base + 12, payload19.days)
-        mbt_ffi_store64(iter_base + 16, payload19.microseconds)
-
-        ()
-      }
-      Bytea(payload20) => {
-        mbt_ffi_store8(iter_base + 0, 17)
-
-        let ptr21 = mbt_ffi_bytes2ptr(payload20)
-
-        mbt_ffi_store32(iter_base + 12, payload20.length())
-        mbt_ffi_store32(iter_base + 8, ptr21)
-        cleanup_list.push(ptr21)
-
-        ()
-      }
-      Json(payload22) => {
-        mbt_ffi_store8(iter_base + 0, 18)
-
-        let ptr23 = mbt_ffi_str2ptr(payload22)
-        mbt_ffi_store32(iter_base + 12, payload22.length())
-        mbt_ffi_store32(iter_base + 8, ptr23)
-        cleanup_list.push(ptr23)
-
-        ()
-      }
-      Jsonb(payload24) => {
-        mbt_ffi_store8(iter_base + 0, 19)
-
-        let ptr25 = mbt_ffi_str2ptr(payload24)
-        mbt_ffi_store32(iter_base + 12, payload24.length())
-        mbt_ffi_store32(iter_base + 8, ptr25)
-        cleanup_list.push(ptr25)
-
-        ()
-      }
-      Jsonpath(payload26) => {
-        mbt_ffi_store8(iter_base + 0, 20)
-
-        let ptr27 = mbt_ffi_str2ptr(payload26)
-        mbt_ffi_store32(iter_base + 12, payload26.length())
-        mbt_ffi_store32(iter_base + 8, ptr27)
-        cleanup_list.push(ptr27)
-
-        ()
-      }
-      Xml(payload28) => {
-        mbt_ffi_store8(iter_base + 0, 21)
-
-        let ptr29 = mbt_ffi_str2ptr(payload28)
-        mbt_ffi_store32(iter_base + 12, payload28.length())
-        mbt_ffi_store32(iter_base + 8, ptr29)
-        cleanup_list.push(ptr29)
-
-        ()
-      }
-      Uuid(payload30) => {
-        mbt_ffi_store8(iter_base + 0, 22)
-        mbt_ffi_store64(
-          iter_base + 8,
-          payload30.high_bits.reinterpret_as_int64(),
-        )
-        mbt_ffi_store64(
-          iter_base + 16,
-          payload30.low_bits.reinterpret_as_int64(),
-        )
-
-        ()
-      }
-      Inet(payload31) => {
-        mbt_ffi_store8(iter_base + 0, 23)
-
-        match payload31 {
-          Ipv4(payload32) => {
-            mbt_ffi_store8(iter_base + 8, 0)
-            mbt_ffi_store8(iter_base + 10, payload32.0.to_int())
-            mbt_ffi_store8(iter_base + 11, payload32.1.to_int())
-            mbt_ffi_store8(iter_base + 12, payload32.2.to_int())
-            mbt_ffi_store8(iter_base + 13, payload32.3.to_int())
-
-            ()
-          }
-          Ipv6(payload33) => {
-            mbt_ffi_store8(iter_base + 8, 1)
-            mbt_ffi_store16(iter_base + 10, payload33.0.reinterpret_as_int())
-            mbt_ffi_store16(iter_base + 12, payload33.1.reinterpret_as_int())
-            mbt_ffi_store16(iter_base + 14, payload33.2.reinterpret_as_int())
-            mbt_ffi_store16(iter_base + 16, payload33.3.reinterpret_as_int())
-            mbt_ffi_store16(iter_base + 18, payload33.4.reinterpret_as_int())
-            mbt_ffi_store16(iter_base + 20, payload33.5.reinterpret_as_int())
-            mbt_ffi_store16(iter_base + 22, payload33.6.reinterpret_as_int())
-            mbt_ffi_store16(iter_base + 24, payload33.7.reinterpret_as_int())
-
-            ()
-          }
-        }
-
-        ()
-      }
-      Cidr(payload34) => {
-        mbt_ffi_store8(iter_base + 0, 24)
-
-        match payload34 {
-          Ipv4(payload35) => {
-            mbt_ffi_store8(iter_base + 8, 0)
-            mbt_ffi_store8(iter_base + 10, payload35.0.to_int())
-            mbt_ffi_store8(iter_base + 11, payload35.1.to_int())
-            mbt_ffi_store8(iter_base + 12, payload35.2.to_int())
-            mbt_ffi_store8(iter_base + 13, payload35.3.to_int())
-
-            ()
-          }
-          Ipv6(payload36) => {
-            mbt_ffi_store8(iter_base + 8, 1)
-            mbt_ffi_store16(iter_base + 10, payload36.0.reinterpret_as_int())
-            mbt_ffi_store16(iter_base + 12, payload36.1.reinterpret_as_int())
-            mbt_ffi_store16(iter_base + 14, payload36.2.reinterpret_as_int())
-            mbt_ffi_store16(iter_base + 16, payload36.3.reinterpret_as_int())
-            mbt_ffi_store16(iter_base + 18, payload36.4.reinterpret_as_int())
-            mbt_ffi_store16(iter_base + 20, payload36.5.reinterpret_as_int())
-            mbt_ffi_store16(iter_base + 22, payload36.6.reinterpret_as_int())
-            mbt_ffi_store16(iter_base + 24, payload36.7.reinterpret_as_int())
-
-            ()
-          }
-        }
-
-        ()
-      }
-      Macaddr(payload37) => {
-        mbt_ffi_store8(iter_base + 0, 25)
-        mbt_ffi_store8(iter_base + 8, payload37.octets.0.to_int())
-        mbt_ffi_store8(iter_base + 9, payload37.octets.1.to_int())
-        mbt_ffi_store8(iter_base + 10, payload37.octets.2.to_int())
-        mbt_ffi_store8(iter_base + 11, payload37.octets.3.to_int())
-        mbt_ffi_store8(iter_base + 12, payload37.octets.4.to_int())
-        mbt_ffi_store8(iter_base + 13, payload37.octets.5.to_int())
-
-        ()
-      }
-      Bit(payload38) => {
-        mbt_ffi_store8(iter_base + 0, 26)
-
-        let address = mbt_ffi_malloc(payload38.length() * 1)
-        for index = 0; index < payload38.length(); index = index + 1 {
-          let iter_elem : Bool = payload38[index]
-          let iter_base = address + index * 1
-          mbt_ffi_store8(iter_base + 0, if iter_elem { 1 } else { 0 })
-        }
-        mbt_ffi_store32(iter_base + 12, payload38.length())
-        mbt_ffi_store32(iter_base + 8, address)
-        cleanup_list.push(address)
-
-        ()
-      }
-      Varbit(payload39) => {
-        mbt_ffi_store8(iter_base + 0, 27)
-
-        let address40 = mbt_ffi_malloc(payload39.length() * 1)
-        for index41 = 0; index41 < payload39.length(); index41 = index41 + 1 {
-          let iter_elem : Bool = payload39[index41]
-          let iter_base = address40 + index41 * 1
-          mbt_ffi_store8(iter_base + 0, if iter_elem { 1 } else { 0 })
-        }
-        mbt_ffi_store32(iter_base + 12, payload39.length())
-        mbt_ffi_store32(iter_base + 8, address40)
-        cleanup_list.push(address40)
-
-        ()
-      }
-      Int4range(payload42) => {
-        mbt_ffi_store8(iter_base + 0, 28)
-
-        match payload42.start {
-          Included(payload43) => {
-            mbt_ffi_store8(iter_base + 8, 0)
-            mbt_ffi_store32(iter_base + 12, payload43)
-
-            ()
-          }
-          Excluded(payload44) => {
-            mbt_ffi_store8(iter_base + 8, 1)
-            mbt_ffi_store32(iter_base + 12, payload44)
-
-            ()
-          }
-          Unbounded => {
-            mbt_ffi_store8(iter_base + 8, 2)
-
-            ()
-          }
-        }
-
-        match payload42.end {
-          Included(payload46) => {
-            mbt_ffi_store8(iter_base + 16, 0)
-            mbt_ffi_store32(iter_base + 20, payload46)
-
-            ()
-          }
-          Excluded(payload47) => {
-            mbt_ffi_store8(iter_base + 16, 1)
-            mbt_ffi_store32(iter_base + 20, payload47)
-
-            ()
-          }
-          Unbounded => {
-            mbt_ffi_store8(iter_base + 16, 2)
-
-            ()
-          }
-        }
-
-        ()
-      }
-      Int8range(payload49) => {
-        mbt_ffi_store8(iter_base + 0, 29)
-
-        match payload49.start {
-          Included(payload50) => {
-            mbt_ffi_store8(iter_base + 8, 0)
-            mbt_ffi_store64(iter_base + 16, payload50)
-
-            ()
-          }
-          Excluded(payload51) => {
-            mbt_ffi_store8(iter_base + 8, 1)
-            mbt_ffi_store64(iter_base + 16, payload51)
-
-            ()
-          }
-          Unbounded => {
-            mbt_ffi_store8(iter_base + 8, 2)
-
-            ()
-          }
-        }
-
-        match payload49.end {
-          Included(payload53) => {
-            mbt_ffi_store8(iter_base + 24, 0)
-            mbt_ffi_store64(iter_base + 32, payload53)
-
-            ()
-          }
-          Excluded(payload54) => {
-            mbt_ffi_store8(iter_base + 24, 1)
-            mbt_ffi_store64(iter_base + 32, payload54)
-
-            ()
-          }
-          Unbounded => {
-            mbt_ffi_store8(iter_base + 24, 2)
-
-            ()
-          }
-        }
-
-        ()
-      }
-      Numrange(payload56) => {
-        mbt_ffi_store8(iter_base + 0, 30)
-
-        match payload56.start {
-          Included(payload57) => {
-            mbt_ffi_store8(iter_base + 8, 0)
-
-            let ptr58 = mbt_ffi_str2ptr(payload57)
-            mbt_ffi_store32(iter_base + 16, payload57.length())
-            mbt_ffi_store32(iter_base + 12, ptr58)
-            cleanup_list.push(ptr58)
-
-            ()
-          }
-          Excluded(payload59) => {
-            mbt_ffi_store8(iter_base + 8, 1)
-
-            let ptr60 = mbt_ffi_str2ptr(payload59)
-            mbt_ffi_store32(iter_base + 16, payload59.length())
-            mbt_ffi_store32(iter_base + 12, ptr60)
-            cleanup_list.push(ptr60)
-
-            ()
-          }
-          Unbounded => {
-            mbt_ffi_store8(iter_base + 8, 2)
-
-            ()
-          }
-        }
-
-        match payload56.end {
-          Included(payload62) => {
-            mbt_ffi_store8(iter_base + 20, 0)
-
-            let ptr63 = mbt_ffi_str2ptr(payload62)
-            mbt_ffi_store32(iter_base + 28, payload62.length())
-            mbt_ffi_store32(iter_base + 24, ptr63)
-            cleanup_list.push(ptr63)
-
-            ()
-          }
-          Excluded(payload64) => {
-            mbt_ffi_store8(iter_base + 20, 1)
-
-            let ptr65 = mbt_ffi_str2ptr(payload64)
-            mbt_ffi_store32(iter_base + 28, payload64.length())
-            mbt_ffi_store32(iter_base + 24, ptr65)
-            cleanup_list.push(ptr65)
-
-            ()
-          }
-          Unbounded => {
-            mbt_ffi_store8(iter_base + 20, 2)
-
-            ()
-          }
-        }
-
-        ()
-      }
-      Tsrange(payload67) => {
-        mbt_ffi_store8(iter_base + 0, 31)
-
-        match payload67.start {
-          Included(payload68) => {
-            mbt_ffi_store8(iter_base + 8, 0)
-            mbt_ffi_store32(iter_base + 12, payload68.date.year)
-            mbt_ffi_store8(iter_base + 16, payload68.date.month.to_int())
-            mbt_ffi_store8(iter_base + 17, payload68.date.day.to_int())
-            mbt_ffi_store8(iter_base + 20, payload68.time.hour.to_int())
-            mbt_ffi_store8(iter_base + 21, payload68.time.minute.to_int())
-            mbt_ffi_store8(iter_base + 22, payload68.time.second.to_int())
-            mbt_ffi_store32(
-              iter_base + 24,
-              payload68.time.nanosecond.reinterpret_as_int(),
-            )
-
-            ()
-          }
-          Excluded(payload69) => {
-            mbt_ffi_store8(iter_base + 8, 1)
-            mbt_ffi_store32(iter_base + 12, payload69.date.year)
-            mbt_ffi_store8(iter_base + 16, payload69.date.month.to_int())
-            mbt_ffi_store8(iter_base + 17, payload69.date.day.to_int())
-            mbt_ffi_store8(iter_base + 20, payload69.time.hour.to_int())
-            mbt_ffi_store8(iter_base + 21, payload69.time.minute.to_int())
-            mbt_ffi_store8(iter_base + 22, payload69.time.second.to_int())
-            mbt_ffi_store32(
-              iter_base + 24,
-              payload69.time.nanosecond.reinterpret_as_int(),
-            )
-
-            ()
-          }
-          Unbounded => {
-            mbt_ffi_store8(iter_base + 8, 2)
-
-            ()
-          }
-        }
-
-        match payload67.end {
-          Included(payload71) => {
-            mbt_ffi_store8(iter_base + 28, 0)
-            mbt_ffi_store32(iter_base + 32, payload71.date.year)
-            mbt_ffi_store8(iter_base + 36, payload71.date.month.to_int())
-            mbt_ffi_store8(iter_base + 37, payload71.date.day.to_int())
-            mbt_ffi_store8(iter_base + 40, payload71.time.hour.to_int())
-            mbt_ffi_store8(iter_base + 41, payload71.time.minute.to_int())
-            mbt_ffi_store8(iter_base + 42, payload71.time.second.to_int())
-            mbt_ffi_store32(
-              iter_base + 44,
-              payload71.time.nanosecond.reinterpret_as_int(),
-            )
-
-            ()
-          }
-          Excluded(payload72) => {
-            mbt_ffi_store8(iter_base + 28, 1)
-            mbt_ffi_store32(iter_base + 32, payload72.date.year)
-            mbt_ffi_store8(iter_base + 36, payload72.date.month.to_int())
-            mbt_ffi_store8(iter_base + 37, payload72.date.day.to_int())
-            mbt_ffi_store8(iter_base + 40, payload72.time.hour.to_int())
-            mbt_ffi_store8(iter_base + 41, payload72.time.minute.to_int())
-            mbt_ffi_store8(iter_base + 42, payload72.time.second.to_int())
-            mbt_ffi_store32(
-              iter_base + 44,
-              payload72.time.nanosecond.reinterpret_as_int(),
-            )
-
-            ()
-          }
-          Unbounded => {
-            mbt_ffi_store8(iter_base + 28, 2)
-
-            ()
-          }
-        }
-
-        ()
-      }
-      Tstzrange(payload74) => {
-        mbt_ffi_store8(iter_base + 0, 32)
-
-        match payload74.start {
-          Included(payload75) => {
-            mbt_ffi_store8(iter_base + 8, 0)
-            mbt_ffi_store32(iter_base + 12, payload75.timestamp.date.year)
-            mbt_ffi_store8(
-              iter_base + 16,
-              payload75.timestamp.date.month.to_int(),
-            )
-            mbt_ffi_store8(
-              iter_base + 17,
-              payload75.timestamp.date.day.to_int(),
-            )
-            mbt_ffi_store8(
-              iter_base + 20,
-              payload75.timestamp.time.hour.to_int(),
-            )
-            mbt_ffi_store8(
-              iter_base + 21,
-              payload75.timestamp.time.minute.to_int(),
-            )
-            mbt_ffi_store8(
-              iter_base + 22,
-              payload75.timestamp.time.second.to_int(),
-            )
-            mbt_ffi_store32(
-              iter_base + 24,
-              payload75.timestamp.time.nanosecond.reinterpret_as_int(),
-            )
-            mbt_ffi_store32(iter_base + 28, payload75.offset)
-
-            ()
-          }
-          Excluded(payload76) => {
-            mbt_ffi_store8(iter_base + 8, 1)
-            mbt_ffi_store32(iter_base + 12, payload76.timestamp.date.year)
-            mbt_ffi_store8(
-              iter_base + 16,
-              payload76.timestamp.date.month.to_int(),
-            )
-            mbt_ffi_store8(
-              iter_base + 17,
-              payload76.timestamp.date.day.to_int(),
-            )
-            mbt_ffi_store8(
-              iter_base + 20,
-              payload76.timestamp.time.hour.to_int(),
-            )
-            mbt_ffi_store8(
-              iter_base + 21,
-              payload76.timestamp.time.minute.to_int(),
-            )
-            mbt_ffi_store8(
-              iter_base + 22,
-              payload76.timestamp.time.second.to_int(),
-            )
-            mbt_ffi_store32(
-              iter_base + 24,
-              payload76.timestamp.time.nanosecond.reinterpret_as_int(),
-            )
-            mbt_ffi_store32(iter_base + 28, payload76.offset)
-
-            ()
-          }
-          Unbounded => {
-            mbt_ffi_store8(iter_base + 8, 2)
-
-            ()
-          }
-        }
-
-        match payload74.end {
-          Included(payload78) => {
-            mbt_ffi_store8(iter_base + 32, 0)
-            mbt_ffi_store32(iter_base + 36, payload78.timestamp.date.year)
-            mbt_ffi_store8(
-              iter_base + 40,
-              payload78.timestamp.date.month.to_int(),
-            )
-            mbt_ffi_store8(
-              iter_base + 41,
-              payload78.timestamp.date.day.to_int(),
-            )
-            mbt_ffi_store8(
-              iter_base + 44,
-              payload78.timestamp.time.hour.to_int(),
-            )
-            mbt_ffi_store8(
-              iter_base + 45,
-              payload78.timestamp.time.minute.to_int(),
-            )
-            mbt_ffi_store8(
-              iter_base + 46,
-              payload78.timestamp.time.second.to_int(),
-            )
-            mbt_ffi_store32(
-              iter_base + 48,
-              payload78.timestamp.time.nanosecond.reinterpret_as_int(),
-            )
-            mbt_ffi_store32(iter_base + 52, payload78.offset)
-
-            ()
-          }
-          Excluded(payload79) => {
-            mbt_ffi_store8(iter_base + 32, 1)
-            mbt_ffi_store32(iter_base + 36, payload79.timestamp.date.year)
-            mbt_ffi_store8(
-              iter_base + 40,
-              payload79.timestamp.date.month.to_int(),
-            )
-            mbt_ffi_store8(
-              iter_base + 41,
-              payload79.timestamp.date.day.to_int(),
-            )
-            mbt_ffi_store8(
-              iter_base + 44,
-              payload79.timestamp.time.hour.to_int(),
-            )
-            mbt_ffi_store8(
-              iter_base + 45,
-              payload79.timestamp.time.minute.to_int(),
-            )
-            mbt_ffi_store8(
-              iter_base + 46,
-              payload79.timestamp.time.second.to_int(),
-            )
-            mbt_ffi_store32(
-              iter_base + 48,
-              payload79.timestamp.time.nanosecond.reinterpret_as_int(),
-            )
-            mbt_ffi_store32(iter_base + 52, payload79.offset)
-
-            ()
-          }
-          Unbounded => {
-            mbt_ffi_store8(iter_base + 32, 2)
-
-            ()
-          }
-        }
-
-        ()
-      }
-      Daterange(payload81) => {
-        mbt_ffi_store8(iter_base + 0, 33)
-
-        match payload81.start {
-          Included(payload82) => {
-            mbt_ffi_store8(iter_base + 8, 0)
-            mbt_ffi_store32(iter_base + 12, payload82.year)
-            mbt_ffi_store8(iter_base + 16, payload82.month.to_int())
-            mbt_ffi_store8(iter_base + 17, payload82.day.to_int())
-
-            ()
-          }
-          Excluded(payload83) => {
-            mbt_ffi_store8(iter_base + 8, 1)
-            mbt_ffi_store32(iter_base + 12, payload83.year)
-            mbt_ffi_store8(iter_base + 16, payload83.month.to_int())
-            mbt_ffi_store8(iter_base + 17, payload83.day.to_int())
-
-            ()
-          }
-          Unbounded => {
-            mbt_ffi_store8(iter_base + 8, 2)
-
-            ()
-          }
-        }
-
-        match payload81.end {
-          Included(payload85) => {
-            mbt_ffi_store8(iter_base + 20, 0)
-            mbt_ffi_store32(iter_base + 24, payload85.year)
-            mbt_ffi_store8(iter_base + 28, payload85.month.to_int())
-            mbt_ffi_store8(iter_base + 29, payload85.day.to_int())
-
-            ()
-          }
-          Excluded(payload86) => {
-            mbt_ffi_store8(iter_base + 20, 1)
-            mbt_ffi_store32(iter_base + 24, payload86.year)
-            mbt_ffi_store8(iter_base + 28, payload86.month.to_int())
-            mbt_ffi_store8(iter_base + 29, payload86.day.to_int())
-
-            ()
-          }
-          Unbounded => {
-            mbt_ffi_store8(iter_base + 20, 2)
-
-            ()
-          }
-        }
-
-        ()
-      }
-      Money(payload88) => {
-        mbt_ffi_store8(iter_base + 0, 34)
-        mbt_ffi_store64(iter_base + 8, payload88)
-
-        ()
-      }
-      Oid(payload89) => {
-        mbt_ffi_store8(iter_base + 0, 35)
-        mbt_ffi_store32(iter_base + 8, payload89.reinterpret_as_int())
-
-        ()
-      }
-      Enumeration(payload90) => {
-        mbt_ffi_store8(iter_base + 0, 36)
-
-        let ptr91 = mbt_ffi_str2ptr(payload90.name)
-        mbt_ffi_store32(iter_base + 12, payload90.name.length())
-        mbt_ffi_store32(iter_base + 8, ptr91)
-
-        let ptr92 = mbt_ffi_str2ptr(payload90.value)
-        mbt_ffi_store32(iter_base + 20, payload90.value.length())
-        mbt_ffi_store32(iter_base + 16, ptr92)
-        cleanup_list.push(ptr91)
-        cleanup_list.push(ptr92)
-
-        ()
-      }
-      Composite(payload93) => {
-        mbt_ffi_store8(iter_base + 0, 37)
-
-        let ptr94 = mbt_ffi_str2ptr(payload93.name)
-        mbt_ffi_store32(iter_base + 12, payload93.name.length())
-        mbt_ffi_store32(iter_base + 8, ptr94)
-
-        let address96 = mbt_ffi_malloc(payload93.values.length() * 4)
-        for index97 = 0
-            index97 < payload93.values.length()
-            index97 = index97 + 1 {
-          let iter_elem : LazyDbValue = payload93.values[index97]
-          let iter_base = address96 + index97 * 4
-
-          let LazyDbValue(handle95) = iter_elem
-          mbt_ffi_store32(iter_base + 0, handle95)
-        }
-        mbt_ffi_store32(iter_base + 20, payload93.values.length())
-        mbt_ffi_store32(iter_base + 16, address96)
-        cleanup_list.push(ptr94)
-        cleanup_list.push(address96)
-
-        ()
-      }
-      Domain(payload98) => {
-        mbt_ffi_store8(iter_base + 0, 38)
-
-        let ptr99 = mbt_ffi_str2ptr(payload98.name)
-        mbt_ffi_store32(iter_base + 12, payload98.name.length())
-        mbt_ffi_store32(iter_base + 8, ptr99)
-
-        let LazyDbValue(handle100) = payload98.value
-        mbt_ffi_store32(iter_base + 16, handle100)
-        cleanup_list.push(ptr99)
-
-        ()
-      }
-      Array(payload101) => {
-        mbt_ffi_store8(iter_base + 0, 39)
-
-        let address103 = mbt_ffi_malloc(payload101.length() * 4)
-        for index104 = 0
-            index104 < payload101.length()
-            index104 = index104 + 1 {
-          let iter_elem : LazyDbValue = payload101[index104]
-          let iter_base = address103 + index104 * 4
-
-          let LazyDbValue(handle102) = iter_elem
-          mbt_ffi_store32(iter_base + 0, handle102)
-        }
-        mbt_ffi_store32(iter_base + 12, payload101.length())
-        mbt_ffi_store32(iter_base + 8, address103)
-        cleanup_list.push(address103)
-
-        ()
-      }
-      Range(payload105) => {
-        mbt_ffi_store8(iter_base + 0, 40)
-
-        let ptr106 = mbt_ffi_str2ptr(payload105.name)
-        mbt_ffi_store32(iter_base + 12, payload105.name.length())
-        mbt_ffi_store32(iter_base + 8, ptr106)
-
-        match payload105.value.start {
-          Included(payload107) => {
-            mbt_ffi_store8(iter_base + 16, 0)
-
-            let LazyDbValue(handle108) = payload107
-            mbt_ffi_store32(iter_base + 20, handle108)
-
-            ()
-          }
-          Excluded(payload109) => {
-            mbt_ffi_store8(iter_base + 16, 1)
-
-            let LazyDbValue(handle110) = payload109
-            mbt_ffi_store32(iter_base + 20, handle110)
-
-            ()
-          }
-          Unbounded => {
-            mbt_ffi_store8(iter_base + 16, 2)
-
-            ()
-          }
-        }
-
-        match payload105.value.end {
-          Included(payload112) => {
-            mbt_ffi_store8(iter_base + 24, 0)
-
-            let LazyDbValue(handle113) = payload112
-            mbt_ffi_store32(iter_base + 28, handle113)
-
-            ()
-          }
-          Excluded(payload114) => {
-            mbt_ffi_store8(iter_base + 24, 1)
-
-            let LazyDbValue(handle115) = payload114
-            mbt_ffi_store32(iter_base + 28, handle115)
-
-            ()
-          }
-          Unbounded => {
-            mbt_ffi_store8(iter_base + 24, 2)
-
-            ()
-          }
-        }
-        cleanup_list.push(ptr106)
-
-        ()
-      }
-      Null => {
-        mbt_ffi_store8(iter_base + 0, 41)
-
-        ()
-      }
-    }
-  }
-  let return_area = mbt_ffi_malloc(20)
-  wasmImportMethodDbConnectionQuery(
-    handle,
-    ptr,
-    statement.length(),
-    address118,
-    params.length(),
-    return_area,
-  )
-
-  let lifted182 = match mbt_ffi_load8_u(return_area + 0) {
+  let lifted15 = match mbt_ffi_load8_u(return_area + 0) {
     0 => {
-      let array127 : Array[DbColumn] = []
-      for index128 = 0
-          index128 < mbt_ffi_load32(return_area + 8)
-          index128 = index128 + 1 {
-        let iter_base = mbt_ffi_load32(return_area + 4) + index128 * 48
+      let array6 : Array[DbColumn] = []
+      for index7 = 0
+          index7 < mbt_ffi_load32(return_area + 8)
+          index7 = index7 + 1 {
+        let iter_base = mbt_ffi_load32(return_area + 4) + index7 * 48
 
         let result = mbt_ffi_ptr2str(
           mbt_ffi_load32(iter_base + 8),
@@ -4259,33 +2559,33 @@ pub fn DbConnection::query(
           34 => DbColumnType::Money
           35 => DbColumnType::Oid
           36 => {
-            let result120 = mbt_ffi_ptr2str(
+            let result0 = mbt_ffi_ptr2str(
               mbt_ffi_load32(iter_base + 20),
               mbt_ffi_load32(iter_base + 24),
             )
 
-            DbColumnType::Enumeration(EnumerationType::{ name: result120, })
+            DbColumnType::Enumeration(EnumerationType::{ name: result0, })
           }
           37 => {
-            let result121 = mbt_ffi_ptr2str(
+            let result1 = mbt_ffi_ptr2str(
               mbt_ffi_load32(iter_base + 20),
               mbt_ffi_load32(iter_base + 24),
             )
 
             let array : Array[(String, LazyDbColumnType)] = []
-            for index123 = 0
-                index123 < mbt_ffi_load32(iter_base + 32)
-                index123 = index123 + 1 {
-              let iter_base = mbt_ffi_load32(iter_base + 28) + index123 * 12
+            for index = 0
+                index < mbt_ffi_load32(iter_base + 32)
+                index = index + 1 {
+              let iter_base = mbt_ffi_load32(iter_base + 28) + index * 12
 
-              let result122 = mbt_ffi_ptr2str(
+              let result2 = mbt_ffi_ptr2str(
                 mbt_ffi_load32(iter_base + 0),
                 mbt_ffi_load32(iter_base + 4),
               )
 
               array.push(
                 (
-                  result122,
+                  result2,
                   LazyDbColumnType::LazyDbColumnType(
                     mbt_ffi_load32(iter_base + 8),
                   ),
@@ -4295,18 +2595,18 @@ pub fn DbConnection::query(
             mbt_ffi_free(mbt_ffi_load32(iter_base + 28))
 
             DbColumnType::Composite(CompositeType::{
-              name: result121,
+              name: result1,
               attributes: array,
             })
           }
           38 => {
-            let result124 = mbt_ffi_ptr2str(
+            let result3 = mbt_ffi_ptr2str(
               mbt_ffi_load32(iter_base + 20),
               mbt_ffi_load32(iter_base + 24),
             )
 
             DbColumnType::Domain(DomainType::{
-              name: result124,
+              name: result3,
               base_type: LazyDbColumnType::LazyDbColumnType(
                 mbt_ffi_load32(iter_base + 28),
               ),
@@ -4317,48 +2617,2093 @@ pub fn DbConnection::query(
               LazyDbColumnType::LazyDbColumnType(mbt_ffi_load32(iter_base + 20)),
             )
           40 => {
-            let result125 = mbt_ffi_ptr2str(
+            let result4 = mbt_ffi_ptr2str(
               mbt_ffi_load32(iter_base + 20),
               mbt_ffi_load32(iter_base + 24),
             )
 
             DbColumnType::Range(RangeType::{
-              name: result125,
+              name: result4,
               base_type: LazyDbColumnType::LazyDbColumnType(
                 mbt_ffi_load32(iter_base + 28),
               ),
             })
           }
+          41 => DbColumnType::Vector
+          42 => DbColumnType::Halfvec
+          43 => DbColumnType::Sparsevec
           _ => panic()
         }
 
-        let result126 = mbt_ffi_ptr2str(
+        let result5 = mbt_ffi_ptr2str(
           mbt_ffi_load32(iter_base + 36),
           mbt_ffi_load32(iter_base + 40),
         )
 
-        array127.push(DbColumn::{
+        array6.push(DbColumn::{
           ordinal: mbt_ffi_load64(iter_base + 0).reinterpret_as_uint64(),
           name: result,
           db_type: lifted,
-          db_type_name: result126,
+          db_type_name: result5,
         })
       }
       mbt_ffi_free(mbt_ffi_load32(return_area + 4))
 
-      let array174 : Array[DbRow] = []
-      for index175 = 0
-          index175 < mbt_ffi_load32(return_area + 16)
-          index175 = index175 + 1 {
-        let iter_base = mbt_ffi_load32(return_area + 12) + index175 * 8
+      Result::Ok(array6)
+    }
+    1 => {
+      let lifted14 = match mbt_ffi_load8_u(return_area + 4) {
+        0 => {
+          let result8 = mbt_ffi_ptr2str(
+            mbt_ffi_load32(return_area + 8),
+            mbt_ffi_load32(return_area + 12),
+          )
 
-        let array172 : Array[DbValue] = []
-        for index173 = 0
-            index173 < mbt_ffi_load32(iter_base + 4)
-            index173 = index173 + 1 {
-          let iter_base = mbt_ffi_load32(iter_base + 0) + index173 * 56
+          Error_::ConnectionFailure(result8)
+        }
+        1 => {
+          let result9 = mbt_ffi_ptr2str(
+            mbt_ffi_load32(return_area + 8),
+            mbt_ffi_load32(return_area + 12),
+          )
 
-          let lifted171 = match mbt_ffi_load8_u(iter_base + 0) {
+          Error_::QueryParameterFailure(result9)
+        }
+        2 => {
+          let result10 = mbt_ffi_ptr2str(
+            mbt_ffi_load32(return_area + 8),
+            mbt_ffi_load32(return_area + 12),
+          )
+
+          Error_::QueryExecutionFailure(result10)
+        }
+        3 => {
+          let result11 = mbt_ffi_ptr2str(
+            mbt_ffi_load32(return_area + 8),
+            mbt_ffi_load32(return_area + 12),
+          )
+
+          Error_::QueryResponseFailure(result11)
+        }
+        4 => {
+          let result12 = mbt_ffi_ptr2str(
+            mbt_ffi_load32(return_area + 8),
+            mbt_ffi_load32(return_area + 12),
+          )
+
+          Error_::Other(result12)
+        }
+        5 => {
+          let result13 = mbt_ffi_ptr2str(
+            mbt_ffi_load32(return_area + 8),
+            mbt_ffi_load32(return_area + 12),
+          )
+
+          Error_::ResourceLost(result13)
+        }
+        _ => panic()
+      }
+
+      Result::Err(lifted14)
+    }
+    _ => panic()
+  }
+  let ret = lifted15
+  mbt_ffi_free(return_area)
+  return ret
+}
+
+///|
+pub fn DbResultStream::get_next(
+  self : DbResultStream,
+) -> Result[Array[DbRow]?, Error_] {
+  let DbResultStream(handle) = self
+  let return_area = mbt_ffi_malloc(16)
+  wasmImportMethodDbResultStreamGetNext(handle, return_area)
+
+  let lifted55 = match mbt_ffi_load8_u(return_area + 0) {
+    0 => {
+      let lifted47 : Array[DbRow]? = match mbt_ffi_load8_u(return_area + 4) {
+        0 => Option::None
+        1 => {
+          let array45 : Array[DbRow] = []
+          for index46 = 0
+              index46 < mbt_ffi_load32(return_area + 12)
+              index46 = index46 + 1 {
+            let iter_base = mbt_ffi_load32(return_area + 8) + index46 * 8
+
+            let array43 : Array[DbValue] = []
+            for index44 = 0
+                index44 < mbt_ffi_load32(iter_base + 4)
+                index44 = index44 + 1 {
+              let iter_base = mbt_ffi_load32(iter_base + 0) + index44 * 56
+
+              let lifted42 = match mbt_ffi_load8_u(iter_base + 0) {
+                0 => DbValue::Character(mbt_ffi_load8(iter_base + 8) - 0x100)
+                1 => DbValue::Int2(mbt_ffi_load16(iter_base + 8) - 0x10000)
+                2 => DbValue::Int4(mbt_ffi_load32(iter_base + 8))
+                3 => DbValue::Int8(mbt_ffi_load64(iter_base + 8))
+                4 => DbValue::Float4(mbt_ffi_loadf32(iter_base + 8))
+                5 => DbValue::Float8(mbt_ffi_loadf64(iter_base + 8))
+                6 => {
+                  let result = mbt_ffi_ptr2str(
+                    mbt_ffi_load32(iter_base + 8),
+                    mbt_ffi_load32(iter_base + 12),
+                  )
+
+                  DbValue::Numeric(result)
+                }
+                7 => DbValue::Boolean(mbt_ffi_load8_u(iter_base + 8) != 0)
+                8 => {
+                  let result0 = mbt_ffi_ptr2str(
+                    mbt_ffi_load32(iter_base + 8),
+                    mbt_ffi_load32(iter_base + 12),
+                  )
+
+                  DbValue::Text(result0)
+                }
+                9 => {
+                  let result1 = mbt_ffi_ptr2str(
+                    mbt_ffi_load32(iter_base + 8),
+                    mbt_ffi_load32(iter_base + 12),
+                  )
+
+                  DbValue::Varchar(result1)
+                }
+                10 => {
+                  let result2 = mbt_ffi_ptr2str(
+                    mbt_ffi_load32(iter_base + 8),
+                    mbt_ffi_load32(iter_base + 12),
+                  )
+
+                  DbValue::Bpchar(result2)
+                }
+                11 =>
+                  DbValue::Timestamp(@types.Timestamp::{
+                    date: @types.Date::{
+                      year: mbt_ffi_load32(iter_base + 8),
+                      month: mbt_ffi_load8_u(iter_base + 12).to_byte(),
+                      day: mbt_ffi_load8_u(iter_base + 13).to_byte(),
+                    },
+                    time: @types.Time::{
+                      hour: mbt_ffi_load8_u(iter_base + 16).to_byte(),
+                      minute: mbt_ffi_load8_u(iter_base + 17).to_byte(),
+                      second: mbt_ffi_load8_u(iter_base + 18).to_byte(),
+                      nanosecond: mbt_ffi_load32(iter_base + 20).reinterpret_as_uint(),
+                    },
+                  })
+                12 =>
+                  DbValue::Timestamptz(@types.Timestamptz::{
+                    timestamp: @types.Timestamp::{
+                      date: @types.Date::{
+                        year: mbt_ffi_load32(iter_base + 8),
+                        month: mbt_ffi_load8_u(iter_base + 12).to_byte(),
+                        day: mbt_ffi_load8_u(iter_base + 13).to_byte(),
+                      },
+                      time: @types.Time::{
+                        hour: mbt_ffi_load8_u(iter_base + 16).to_byte(),
+                        minute: mbt_ffi_load8_u(iter_base + 17).to_byte(),
+                        second: mbt_ffi_load8_u(iter_base + 18).to_byte(),
+                        nanosecond: mbt_ffi_load32(iter_base + 20).reinterpret_as_uint(),
+                      },
+                    },
+                    offset: mbt_ffi_load32(iter_base + 24),
+                  })
+                13 =>
+                  DbValue::Date(@types.Date::{
+                    year: mbt_ffi_load32(iter_base + 8),
+                    month: mbt_ffi_load8_u(iter_base + 12).to_byte(),
+                    day: mbt_ffi_load8_u(iter_base + 13).to_byte(),
+                  })
+                14 =>
+                  DbValue::Time(@types.Time::{
+                    hour: mbt_ffi_load8_u(iter_base + 8).to_byte(),
+                    minute: mbt_ffi_load8_u(iter_base + 9).to_byte(),
+                    second: mbt_ffi_load8_u(iter_base + 10).to_byte(),
+                    nanosecond: mbt_ffi_load32(iter_base + 12).reinterpret_as_uint(),
+                  })
+                15 =>
+                  DbValue::Timetz(@types.Timetz::{
+                    time: @types.Time::{
+                      hour: mbt_ffi_load8_u(iter_base + 8).to_byte(),
+                      minute: mbt_ffi_load8_u(iter_base + 9).to_byte(),
+                      second: mbt_ffi_load8_u(iter_base + 10).to_byte(),
+                      nanosecond: mbt_ffi_load32(iter_base + 12).reinterpret_as_uint(),
+                    },
+                    offset: mbt_ffi_load32(iter_base + 16),
+                  })
+                16 =>
+                  DbValue::Interval(Interval::{
+                    months: mbt_ffi_load32(iter_base + 8),
+                    days: mbt_ffi_load32(iter_base + 12),
+                    microseconds: mbt_ffi_load64(iter_base + 16),
+                  })
+                17 => {
+                  let result3 = mbt_ffi_ptr2bytes(
+                    mbt_ffi_load32(iter_base + 8),
+                    mbt_ffi_load32(iter_base + 12),
+                  )
+
+                  DbValue::Bytea(result3)
+                }
+                18 => {
+                  let result4 = mbt_ffi_ptr2str(
+                    mbt_ffi_load32(iter_base + 8),
+                    mbt_ffi_load32(iter_base + 12),
+                  )
+
+                  DbValue::Json(result4)
+                }
+                19 => {
+                  let result5 = mbt_ffi_ptr2str(
+                    mbt_ffi_load32(iter_base + 8),
+                    mbt_ffi_load32(iter_base + 12),
+                  )
+
+                  DbValue::Jsonb(result5)
+                }
+                20 => {
+                  let result6 = mbt_ffi_ptr2str(
+                    mbt_ffi_load32(iter_base + 8),
+                    mbt_ffi_load32(iter_base + 12),
+                  )
+
+                  DbValue::Jsonpath(result6)
+                }
+                21 => {
+                  let result7 = mbt_ffi_ptr2str(
+                    mbt_ffi_load32(iter_base + 8),
+                    mbt_ffi_load32(iter_base + 12),
+                  )
+
+                  DbValue::Xml(result7)
+                }
+                22 =>
+                  DbValue::Uuid(@types.Uuid::{
+                    high_bits: mbt_ffi_load64(iter_base + 8).reinterpret_as_uint64(),
+                    low_bits: mbt_ffi_load64(iter_base + 16).reinterpret_as_uint64(),
+                  })
+                23 => {
+                  let lifted = match mbt_ffi_load8_u(iter_base + 8) {
+                    0 =>
+                      @types.IpAddress::Ipv4(
+                        (
+                          mbt_ffi_load8_u(iter_base + 10).to_byte(),
+                          mbt_ffi_load8_u(iter_base + 11).to_byte(),
+                          mbt_ffi_load8_u(iter_base + 12).to_byte(),
+                          mbt_ffi_load8_u(iter_base + 13).to_byte(),
+                        ),
+                      )
+                    1 =>
+                      @types.IpAddress::Ipv6(
+                        (
+                          mbt_ffi_load16_u(iter_base + 10)
+                          .land(0xFFFF)
+                          .reinterpret_as_uint(),
+                          mbt_ffi_load16_u(iter_base + 12)
+                          .land(0xFFFF)
+                          .reinterpret_as_uint(),
+                          mbt_ffi_load16_u(iter_base + 14)
+                          .land(0xFFFF)
+                          .reinterpret_as_uint(),
+                          mbt_ffi_load16_u(iter_base + 16)
+                          .land(0xFFFF)
+                          .reinterpret_as_uint(),
+                          mbt_ffi_load16_u(iter_base + 18)
+                          .land(0xFFFF)
+                          .reinterpret_as_uint(),
+                          mbt_ffi_load16_u(iter_base + 20)
+                          .land(0xFFFF)
+                          .reinterpret_as_uint(),
+                          mbt_ffi_load16_u(iter_base + 22)
+                          .land(0xFFFF)
+                          .reinterpret_as_uint(),
+                          mbt_ffi_load16_u(iter_base + 24)
+                          .land(0xFFFF)
+                          .reinterpret_as_uint(),
+                        ),
+                      )
+                    _ => panic()
+                  }
+
+                  DbValue::Inet(lifted)
+                }
+                24 => {
+                  let lifted8 = match mbt_ffi_load8_u(iter_base + 8) {
+                    0 =>
+                      @types.IpAddress::Ipv4(
+                        (
+                          mbt_ffi_load8_u(iter_base + 10).to_byte(),
+                          mbt_ffi_load8_u(iter_base + 11).to_byte(),
+                          mbt_ffi_load8_u(iter_base + 12).to_byte(),
+                          mbt_ffi_load8_u(iter_base + 13).to_byte(),
+                        ),
+                      )
+                    1 =>
+                      @types.IpAddress::Ipv6(
+                        (
+                          mbt_ffi_load16_u(iter_base + 10)
+                          .land(0xFFFF)
+                          .reinterpret_as_uint(),
+                          mbt_ffi_load16_u(iter_base + 12)
+                          .land(0xFFFF)
+                          .reinterpret_as_uint(),
+                          mbt_ffi_load16_u(iter_base + 14)
+                          .land(0xFFFF)
+                          .reinterpret_as_uint(),
+                          mbt_ffi_load16_u(iter_base + 16)
+                          .land(0xFFFF)
+                          .reinterpret_as_uint(),
+                          mbt_ffi_load16_u(iter_base + 18)
+                          .land(0xFFFF)
+                          .reinterpret_as_uint(),
+                          mbt_ffi_load16_u(iter_base + 20)
+                          .land(0xFFFF)
+                          .reinterpret_as_uint(),
+                          mbt_ffi_load16_u(iter_base + 22)
+                          .land(0xFFFF)
+                          .reinterpret_as_uint(),
+                          mbt_ffi_load16_u(iter_base + 24)
+                          .land(0xFFFF)
+                          .reinterpret_as_uint(),
+                        ),
+                      )
+                    _ => panic()
+                  }
+
+                  DbValue::Cidr(lifted8)
+                }
+                25 =>
+                  DbValue::Macaddr(@types.MacAddress::{
+                    octets: (
+                      mbt_ffi_load8_u(iter_base + 8).to_byte(),
+                      mbt_ffi_load8_u(iter_base + 9).to_byte(),
+                      mbt_ffi_load8_u(iter_base + 10).to_byte(),
+                      mbt_ffi_load8_u(iter_base + 11).to_byte(),
+                      mbt_ffi_load8_u(iter_base + 12).to_byte(),
+                      mbt_ffi_load8_u(iter_base + 13).to_byte(),
+                    ),
+                  })
+                26 => {
+                  let array : Array[Bool] = []
+                  for index = 0
+                      index < mbt_ffi_load32(iter_base + 12)
+                      index = index + 1 {
+                    let iter_base = mbt_ffi_load32(iter_base + 8) + index * 1
+
+                    array.push(mbt_ffi_load8_u(iter_base + 0) != 0)
+                  }
+                  mbt_ffi_free(mbt_ffi_load32(iter_base + 8))
+
+                  DbValue::Bit(array)
+                }
+                27 => {
+                  let array9 : Array[Bool] = []
+                  for index10 = 0
+                      index10 < mbt_ffi_load32(iter_base + 12)
+                      index10 = index10 + 1 {
+                    let iter_base = mbt_ffi_load32(iter_base + 8) + index10 * 1
+
+                    array9.push(mbt_ffi_load8_u(iter_base + 0) != 0)
+                  }
+                  mbt_ffi_free(mbt_ffi_load32(iter_base + 8))
+
+                  DbValue::Varbit(array9)
+                }
+                28 => {
+                  let lifted11 = match mbt_ffi_load8_u(iter_base + 8) {
+                    0 => Int4bound::Included(mbt_ffi_load32(iter_base + 12))
+                    1 => Int4bound::Excluded(mbt_ffi_load32(iter_base + 12))
+                    2 => Int4bound::Unbounded
+                    _ => panic()
+                  }
+
+                  let lifted12 = match mbt_ffi_load8_u(iter_base + 16) {
+                    0 => Int4bound::Included(mbt_ffi_load32(iter_base + 20))
+                    1 => Int4bound::Excluded(mbt_ffi_load32(iter_base + 20))
+                    2 => Int4bound::Unbounded
+                    _ => panic()
+                  }
+
+                  DbValue::Int4range(Int4range::{
+                    start: lifted11,
+                    end: lifted12,
+                  })
+                }
+                29 => {
+                  let lifted13 = match mbt_ffi_load8_u(iter_base + 8) {
+                    0 => Int8bound::Included(mbt_ffi_load64(iter_base + 16))
+                    1 => Int8bound::Excluded(mbt_ffi_load64(iter_base + 16))
+                    2 => Int8bound::Unbounded
+                    _ => panic()
+                  }
+
+                  let lifted14 = match mbt_ffi_load8_u(iter_base + 24) {
+                    0 => Int8bound::Included(mbt_ffi_load64(iter_base + 32))
+                    1 => Int8bound::Excluded(mbt_ffi_load64(iter_base + 32))
+                    2 => Int8bound::Unbounded
+                    _ => panic()
+                  }
+
+                  DbValue::Int8range(Int8range::{
+                    start: lifted13,
+                    end: lifted14,
+                  })
+                }
+                30 => {
+                  let lifted17 = match mbt_ffi_load8_u(iter_base + 8) {
+                    0 => {
+                      let result15 = mbt_ffi_ptr2str(
+                        mbt_ffi_load32(iter_base + 12),
+                        mbt_ffi_load32(iter_base + 16),
+                      )
+
+                      Numbound::Included(result15)
+                    }
+                    1 => {
+                      let result16 = mbt_ffi_ptr2str(
+                        mbt_ffi_load32(iter_base + 12),
+                        mbt_ffi_load32(iter_base + 16),
+                      )
+
+                      Numbound::Excluded(result16)
+                    }
+                    2 => Numbound::Unbounded
+                    _ => panic()
+                  }
+
+                  let lifted20 = match mbt_ffi_load8_u(iter_base + 20) {
+                    0 => {
+                      let result18 = mbt_ffi_ptr2str(
+                        mbt_ffi_load32(iter_base + 24),
+                        mbt_ffi_load32(iter_base + 28),
+                      )
+
+                      Numbound::Included(result18)
+                    }
+                    1 => {
+                      let result19 = mbt_ffi_ptr2str(
+                        mbt_ffi_load32(iter_base + 24),
+                        mbt_ffi_load32(iter_base + 28),
+                      )
+
+                      Numbound::Excluded(result19)
+                    }
+                    2 => Numbound::Unbounded
+                    _ => panic()
+                  }
+
+                  DbValue::Numrange(Numrange::{
+                    start: lifted17,
+                    end: lifted20,
+                  })
+                }
+                31 => {
+                  let lifted21 = match mbt_ffi_load8_u(iter_base + 8) {
+                    0 =>
+                      Tsbound::Included(@types.Timestamp::{
+                        date: @types.Date::{
+                          year: mbt_ffi_load32(iter_base + 12),
+                          month: mbt_ffi_load8_u(iter_base + 16).to_byte(),
+                          day: mbt_ffi_load8_u(iter_base + 17).to_byte(),
+                        },
+                        time: @types.Time::{
+                          hour: mbt_ffi_load8_u(iter_base + 20).to_byte(),
+                          minute: mbt_ffi_load8_u(iter_base + 21).to_byte(),
+                          second: mbt_ffi_load8_u(iter_base + 22).to_byte(),
+                          nanosecond: mbt_ffi_load32(iter_base + 24).reinterpret_as_uint(),
+                        },
+                      })
+                    1 =>
+                      Tsbound::Excluded(@types.Timestamp::{
+                        date: @types.Date::{
+                          year: mbt_ffi_load32(iter_base + 12),
+                          month: mbt_ffi_load8_u(iter_base + 16).to_byte(),
+                          day: mbt_ffi_load8_u(iter_base + 17).to_byte(),
+                        },
+                        time: @types.Time::{
+                          hour: mbt_ffi_load8_u(iter_base + 20).to_byte(),
+                          minute: mbt_ffi_load8_u(iter_base + 21).to_byte(),
+                          second: mbt_ffi_load8_u(iter_base + 22).to_byte(),
+                          nanosecond: mbt_ffi_load32(iter_base + 24).reinterpret_as_uint(),
+                        },
+                      })
+                    2 => Tsbound::Unbounded
+                    _ => panic()
+                  }
+
+                  let lifted22 = match mbt_ffi_load8_u(iter_base + 28) {
+                    0 =>
+                      Tsbound::Included(@types.Timestamp::{
+                        date: @types.Date::{
+                          year: mbt_ffi_load32(iter_base + 32),
+                          month: mbt_ffi_load8_u(iter_base + 36).to_byte(),
+                          day: mbt_ffi_load8_u(iter_base + 37).to_byte(),
+                        },
+                        time: @types.Time::{
+                          hour: mbt_ffi_load8_u(iter_base + 40).to_byte(),
+                          minute: mbt_ffi_load8_u(iter_base + 41).to_byte(),
+                          second: mbt_ffi_load8_u(iter_base + 42).to_byte(),
+                          nanosecond: mbt_ffi_load32(iter_base + 44).reinterpret_as_uint(),
+                        },
+                      })
+                    1 =>
+                      Tsbound::Excluded(@types.Timestamp::{
+                        date: @types.Date::{
+                          year: mbt_ffi_load32(iter_base + 32),
+                          month: mbt_ffi_load8_u(iter_base + 36).to_byte(),
+                          day: mbt_ffi_load8_u(iter_base + 37).to_byte(),
+                        },
+                        time: @types.Time::{
+                          hour: mbt_ffi_load8_u(iter_base + 40).to_byte(),
+                          minute: mbt_ffi_load8_u(iter_base + 41).to_byte(),
+                          second: mbt_ffi_load8_u(iter_base + 42).to_byte(),
+                          nanosecond: mbt_ffi_load32(iter_base + 44).reinterpret_as_uint(),
+                        },
+                      })
+                    2 => Tsbound::Unbounded
+                    _ => panic()
+                  }
+
+                  DbValue::Tsrange(Tsrange::{ start: lifted21, end: lifted22, })
+                }
+                32 => {
+                  let lifted23 = match mbt_ffi_load8_u(iter_base + 8) {
+                    0 =>
+                      Tstzbound::Included(@types.Timestamptz::{
+                        timestamp: @types.Timestamp::{
+                          date: @types.Date::{
+                            year: mbt_ffi_load32(iter_base + 12),
+                            month: mbt_ffi_load8_u(iter_base + 16).to_byte(),
+                            day: mbt_ffi_load8_u(iter_base + 17).to_byte(),
+                          },
+                          time: @types.Time::{
+                            hour: mbt_ffi_load8_u(iter_base + 20).to_byte(),
+                            minute: mbt_ffi_load8_u(iter_base + 21).to_byte(),
+                            second: mbt_ffi_load8_u(iter_base + 22).to_byte(),
+                            nanosecond: mbt_ffi_load32(iter_base + 24).reinterpret_as_uint(),
+                          },
+                        },
+                        offset: mbt_ffi_load32(iter_base + 28),
+                      })
+                    1 =>
+                      Tstzbound::Excluded(@types.Timestamptz::{
+                        timestamp: @types.Timestamp::{
+                          date: @types.Date::{
+                            year: mbt_ffi_load32(iter_base + 12),
+                            month: mbt_ffi_load8_u(iter_base + 16).to_byte(),
+                            day: mbt_ffi_load8_u(iter_base + 17).to_byte(),
+                          },
+                          time: @types.Time::{
+                            hour: mbt_ffi_load8_u(iter_base + 20).to_byte(),
+                            minute: mbt_ffi_load8_u(iter_base + 21).to_byte(),
+                            second: mbt_ffi_load8_u(iter_base + 22).to_byte(),
+                            nanosecond: mbt_ffi_load32(iter_base + 24).reinterpret_as_uint(),
+                          },
+                        },
+                        offset: mbt_ffi_load32(iter_base + 28),
+                      })
+                    2 => Tstzbound::Unbounded
+                    _ => panic()
+                  }
+
+                  let lifted24 = match mbt_ffi_load8_u(iter_base + 32) {
+                    0 =>
+                      Tstzbound::Included(@types.Timestamptz::{
+                        timestamp: @types.Timestamp::{
+                          date: @types.Date::{
+                            year: mbt_ffi_load32(iter_base + 36),
+                            month: mbt_ffi_load8_u(iter_base + 40).to_byte(),
+                            day: mbt_ffi_load8_u(iter_base + 41).to_byte(),
+                          },
+                          time: @types.Time::{
+                            hour: mbt_ffi_load8_u(iter_base + 44).to_byte(),
+                            minute: mbt_ffi_load8_u(iter_base + 45).to_byte(),
+                            second: mbt_ffi_load8_u(iter_base + 46).to_byte(),
+                            nanosecond: mbt_ffi_load32(iter_base + 48).reinterpret_as_uint(),
+                          },
+                        },
+                        offset: mbt_ffi_load32(iter_base + 52),
+                      })
+                    1 =>
+                      Tstzbound::Excluded(@types.Timestamptz::{
+                        timestamp: @types.Timestamp::{
+                          date: @types.Date::{
+                            year: mbt_ffi_load32(iter_base + 36),
+                            month: mbt_ffi_load8_u(iter_base + 40).to_byte(),
+                            day: mbt_ffi_load8_u(iter_base + 41).to_byte(),
+                          },
+                          time: @types.Time::{
+                            hour: mbt_ffi_load8_u(iter_base + 44).to_byte(),
+                            minute: mbt_ffi_load8_u(iter_base + 45).to_byte(),
+                            second: mbt_ffi_load8_u(iter_base + 46).to_byte(),
+                            nanosecond: mbt_ffi_load32(iter_base + 48).reinterpret_as_uint(),
+                          },
+                        },
+                        offset: mbt_ffi_load32(iter_base + 52),
+                      })
+                    2 => Tstzbound::Unbounded
+                    _ => panic()
+                  }
+
+                  DbValue::Tstzrange(Tstzrange::{
+                    start: lifted23,
+                    end: lifted24,
+                  })
+                }
+                33 => {
+                  let lifted25 = match mbt_ffi_load8_u(iter_base + 8) {
+                    0 =>
+                      Datebound::Included(@types.Date::{
+                        year: mbt_ffi_load32(iter_base + 12),
+                        month: mbt_ffi_load8_u(iter_base + 16).to_byte(),
+                        day: mbt_ffi_load8_u(iter_base + 17).to_byte(),
+                      })
+                    1 =>
+                      Datebound::Excluded(@types.Date::{
+                        year: mbt_ffi_load32(iter_base + 12),
+                        month: mbt_ffi_load8_u(iter_base + 16).to_byte(),
+                        day: mbt_ffi_load8_u(iter_base + 17).to_byte(),
+                      })
+                    2 => Datebound::Unbounded
+                    _ => panic()
+                  }
+
+                  let lifted26 = match mbt_ffi_load8_u(iter_base + 20) {
+                    0 =>
+                      Datebound::Included(@types.Date::{
+                        year: mbt_ffi_load32(iter_base + 24),
+                        month: mbt_ffi_load8_u(iter_base + 28).to_byte(),
+                        day: mbt_ffi_load8_u(iter_base + 29).to_byte(),
+                      })
+                    1 =>
+                      Datebound::Excluded(@types.Date::{
+                        year: mbt_ffi_load32(iter_base + 24),
+                        month: mbt_ffi_load8_u(iter_base + 28).to_byte(),
+                        day: mbt_ffi_load8_u(iter_base + 29).to_byte(),
+                      })
+                    2 => Datebound::Unbounded
+                    _ => panic()
+                  }
+
+                  DbValue::Daterange(Daterange::{
+                    start: lifted25,
+                    end: lifted26,
+                  })
+                }
+                34 => DbValue::Money(mbt_ffi_load64(iter_base + 8))
+                35 =>
+                  DbValue::Oid(
+                    mbt_ffi_load32(iter_base + 8).reinterpret_as_uint(),
+                  )
+                36 => {
+                  let result27 = mbt_ffi_ptr2str(
+                    mbt_ffi_load32(iter_base + 8),
+                    mbt_ffi_load32(iter_base + 12),
+                  )
+
+                  let result28 = mbt_ffi_ptr2str(
+                    mbt_ffi_load32(iter_base + 16),
+                    mbt_ffi_load32(iter_base + 20),
+                  )
+
+                  DbValue::Enumeration(Enumeration::{
+                    name: result27,
+                    value: result28,
+                  })
+                }
+                37 => {
+                  let result29 = mbt_ffi_ptr2str(
+                    mbt_ffi_load32(iter_base + 8),
+                    mbt_ffi_load32(iter_base + 12),
+                  )
+
+                  let array30 : Array[LazyDbValue] = []
+                  for index31 = 0
+                      index31 < mbt_ffi_load32(iter_base + 20)
+                      index31 = index31 + 1 {
+                    let iter_base = mbt_ffi_load32(iter_base + 16) + index31 * 4
+
+                    array30.push(
+                      LazyDbValue::LazyDbValue(mbt_ffi_load32(iter_base + 0)),
+                    )
+                  }
+                  mbt_ffi_free(mbt_ffi_load32(iter_base + 16))
+
+                  DbValue::Composite(Composite::{
+                    name: result29,
+                    values: array30,
+                  })
+                }
+                38 => {
+                  let result32 = mbt_ffi_ptr2str(
+                    mbt_ffi_load32(iter_base + 8),
+                    mbt_ffi_load32(iter_base + 12),
+                  )
+
+                  DbValue::Domain(Domain::{
+                    name: result32,
+                    value: LazyDbValue::LazyDbValue(
+                      mbt_ffi_load32(iter_base + 16),
+                    ),
+                  })
+                }
+                39 => {
+                  let array33 : Array[LazyDbValue] = []
+                  for index34 = 0
+                      index34 < mbt_ffi_load32(iter_base + 12)
+                      index34 = index34 + 1 {
+                    let iter_base = mbt_ffi_load32(iter_base + 8) + index34 * 4
+
+                    array33.push(
+                      LazyDbValue::LazyDbValue(mbt_ffi_load32(iter_base + 0)),
+                    )
+                  }
+                  mbt_ffi_free(mbt_ffi_load32(iter_base + 8))
+
+                  DbValue::Array(array33)
+                }
+                40 => {
+                  let result35 = mbt_ffi_ptr2str(
+                    mbt_ffi_load32(iter_base + 8),
+                    mbt_ffi_load32(iter_base + 12),
+                  )
+
+                  let lifted36 = match mbt_ffi_load8_u(iter_base + 16) {
+                    0 =>
+                      ValueBound::Included(
+                        LazyDbValue::LazyDbValue(mbt_ffi_load32(iter_base + 20)),
+                      )
+                    1 =>
+                      ValueBound::Excluded(
+                        LazyDbValue::LazyDbValue(mbt_ffi_load32(iter_base + 20)),
+                      )
+                    2 => ValueBound::Unbounded
+                    _ => panic()
+                  }
+
+                  let lifted37 = match mbt_ffi_load8_u(iter_base + 24) {
+                    0 =>
+                      ValueBound::Included(
+                        LazyDbValue::LazyDbValue(mbt_ffi_load32(iter_base + 28)),
+                      )
+                    1 =>
+                      ValueBound::Excluded(
+                        LazyDbValue::LazyDbValue(mbt_ffi_load32(iter_base + 28)),
+                      )
+                    2 => ValueBound::Unbounded
+                    _ => panic()
+                  }
+
+                  DbValue::Range(Range::{
+                    name: result35,
+                    value: ValuesRange::{ start: lifted36, end: lifted37, },
+                  })
+                }
+                41 => DbValue::Null
+                42 => {
+                  let result38 = mbt_ffi_ptr2float_array(
+                    mbt_ffi_load32(iter_base + 8),
+                    mbt_ffi_load32(iter_base + 12),
+                  )
+
+                  DbValue::Vector(result38)
+                }
+                43 => {
+                  let result39 = mbt_ffi_ptr2float_array(
+                    mbt_ffi_load32(iter_base + 8),
+                    mbt_ffi_load32(iter_base + 12),
+                  )
+
+                  DbValue::Halfvec(result39)
+                }
+                44 => {
+                  let result40 = mbt_ffi_ptr2int_array(
+                    mbt_ffi_load32(iter_base + 12),
+                    mbt_ffi_load32(iter_base + 16),
+                  )
+
+                  let result41 = mbt_ffi_ptr2float_array(
+                    mbt_ffi_load32(iter_base + 20),
+                    mbt_ffi_load32(iter_base + 24),
+                  )
+
+                  DbValue::Sparsevec(SparseVec::{
+                    dim: mbt_ffi_load32(iter_base + 8),
+                    indices: result40,
+                    values: result41,
+                  })
+                }
+                _ => panic()
+              }
+
+              array43.push(lifted42)
+            }
+            mbt_ffi_free(mbt_ffi_load32(iter_base + 0))
+
+            array45.push(DbRow::{ values: array43, })
+          }
+          mbt_ffi_free(mbt_ffi_load32(return_area + 8))
+
+          Option::Some(array45)
+        }
+        _ => panic()
+      }
+
+      Result::Ok(lifted47)
+    }
+    1 => {
+      let lifted54 = match mbt_ffi_load8_u(return_area + 4) {
+        0 => {
+          let result48 = mbt_ffi_ptr2str(
+            mbt_ffi_load32(return_area + 8),
+            mbt_ffi_load32(return_area + 12),
+          )
+
+          Error_::ConnectionFailure(result48)
+        }
+        1 => {
+          let result49 = mbt_ffi_ptr2str(
+            mbt_ffi_load32(return_area + 8),
+            mbt_ffi_load32(return_area + 12),
+          )
+
+          Error_::QueryParameterFailure(result49)
+        }
+        2 => {
+          let result50 = mbt_ffi_ptr2str(
+            mbt_ffi_load32(return_area + 8),
+            mbt_ffi_load32(return_area + 12),
+          )
+
+          Error_::QueryExecutionFailure(result50)
+        }
+        3 => {
+          let result51 = mbt_ffi_ptr2str(
+            mbt_ffi_load32(return_area + 8),
+            mbt_ffi_load32(return_area + 12),
+          )
+
+          Error_::QueryResponseFailure(result51)
+        }
+        4 => {
+          let result52 = mbt_ffi_ptr2str(
+            mbt_ffi_load32(return_area + 8),
+            mbt_ffi_load32(return_area + 12),
+          )
+
+          Error_::Other(result52)
+        }
+        5 => {
+          let result53 = mbt_ffi_ptr2str(
+            mbt_ffi_load32(return_area + 8),
+            mbt_ffi_load32(return_area + 12),
+          )
+
+          Error_::ResourceLost(result53)
+        }
+        _ => panic()
+      }
+
+      Result::Err(lifted54)
+    }
+    _ => panic()
+  }
+  let ret = lifted55
+  mbt_ffi_free(return_area)
+  return ret
+}
+
+///|
+pub fn DbConnection::open(address : String) -> Result[DbConnection, Error_] {
+  let ptr = mbt_ffi_str2ptr(address)
+  let return_area = mbt_ffi_malloc(16)
+  wasmImportStaticDbConnectionOpen(ptr, address.length(), return_area)
+
+  let lifted5 = match mbt_ffi_load8_u(return_area + 0) {
+    0 => Result::Ok(DbConnection::DbConnection(mbt_ffi_load32(return_area + 4)))
+    1 => {
+      let lifted = match mbt_ffi_load8_u(return_area + 4) {
+        0 => {
+          let result = mbt_ffi_ptr2str(
+            mbt_ffi_load32(return_area + 8),
+            mbt_ffi_load32(return_area + 12),
+          )
+
+          Error_::ConnectionFailure(result)
+        }
+        1 => {
+          let result0 = mbt_ffi_ptr2str(
+            mbt_ffi_load32(return_area + 8),
+            mbt_ffi_load32(return_area + 12),
+          )
+
+          Error_::QueryParameterFailure(result0)
+        }
+        2 => {
+          let result1 = mbt_ffi_ptr2str(
+            mbt_ffi_load32(return_area + 8),
+            mbt_ffi_load32(return_area + 12),
+          )
+
+          Error_::QueryExecutionFailure(result1)
+        }
+        3 => {
+          let result2 = mbt_ffi_ptr2str(
+            mbt_ffi_load32(return_area + 8),
+            mbt_ffi_load32(return_area + 12),
+          )
+
+          Error_::QueryResponseFailure(result2)
+        }
+        4 => {
+          let result3 = mbt_ffi_ptr2str(
+            mbt_ffi_load32(return_area + 8),
+            mbt_ffi_load32(return_area + 12),
+          )
+
+          Error_::Other(result3)
+        }
+        5 => {
+          let result4 = mbt_ffi_ptr2str(
+            mbt_ffi_load32(return_area + 8),
+            mbt_ffi_load32(return_area + 12),
+          )
+
+          Error_::ResourceLost(result4)
+        }
+        _ => panic()
+      }
+
+      Result::Err(lifted)
+    }
+    _ => panic()
+  }
+  let ret = lifted5
+  mbt_ffi_free(ptr)
+  mbt_ffi_free(return_area)
+  return ret
+}
+
+///|
+pub fn DbConnection::query(
+  self : DbConnection,
+  statement : String,
+  params : Array[DbValue],
+) -> Result[DbResult, Error_] {
+  let cleanup_list : Array[Int32] = []
+
+  let DbConnection(handle) = self
+
+  let ptr = mbt_ffi_str2ptr(statement)
+
+  let address125 = mbt_ffi_malloc(params.length() * 56)
+  for index126 = 0; index126 < params.length(); index126 = index126 + 1 {
+    let iter_elem : DbValue = params[index126]
+    let iter_base = address125 + index126 * 56
+
+    match iter_elem {
+      Character(payload) => {
+        mbt_ffi_store8(iter_base + 0, 0)
+        mbt_ffi_store8(iter_base + 8, mbt_ffi_extend8(payload))
+
+        ()
+      }
+      Int2(payload0) => {
+        mbt_ffi_store8(iter_base + 0, 1)
+        mbt_ffi_store16(iter_base + 8, mbt_ffi_extend16(payload0))
+
+        ()
+      }
+      Int4(payload1) => {
+        mbt_ffi_store8(iter_base + 0, 2)
+        mbt_ffi_store32(iter_base + 8, payload1)
+
+        ()
+      }
+      Int8(payload2) => {
+        mbt_ffi_store8(iter_base + 0, 3)
+        mbt_ffi_store64(iter_base + 8, payload2)
+
+        ()
+      }
+      Float4(payload3) => {
+        mbt_ffi_store8(iter_base + 0, 4)
+        mbt_ffi_storef32(iter_base + 8, payload3)
+
+        ()
+      }
+      Float8(payload4) => {
+        mbt_ffi_store8(iter_base + 0, 5)
+        mbt_ffi_storef64(iter_base + 8, payload4)
+
+        ()
+      }
+      Numeric(payload5) => {
+        mbt_ffi_store8(iter_base + 0, 6)
+
+        let ptr6 = mbt_ffi_str2ptr(payload5)
+        mbt_ffi_store32(iter_base + 12, payload5.length())
+        mbt_ffi_store32(iter_base + 8, ptr6)
+        cleanup_list.push(ptr6)
+
+        ()
+      }
+      Boolean(payload7) => {
+        mbt_ffi_store8(iter_base + 0, 7)
+        mbt_ffi_store8(iter_base + 8, if payload7 { 1 } else { 0 })
+
+        ()
+      }
+      Text(payload8) => {
+        mbt_ffi_store8(iter_base + 0, 8)
+
+        let ptr9 = mbt_ffi_str2ptr(payload8)
+        mbt_ffi_store32(iter_base + 12, payload8.length())
+        mbt_ffi_store32(iter_base + 8, ptr9)
+        cleanup_list.push(ptr9)
+
+        ()
+      }
+      Varchar(payload10) => {
+        mbt_ffi_store8(iter_base + 0, 9)
+
+        let ptr11 = mbt_ffi_str2ptr(payload10)
+        mbt_ffi_store32(iter_base + 12, payload10.length())
+        mbt_ffi_store32(iter_base + 8, ptr11)
+        cleanup_list.push(ptr11)
+
+        ()
+      }
+      Bpchar(payload12) => {
+        mbt_ffi_store8(iter_base + 0, 10)
+
+        let ptr13 = mbt_ffi_str2ptr(payload12)
+        mbt_ffi_store32(iter_base + 12, payload12.length())
+        mbt_ffi_store32(iter_base + 8, ptr13)
+        cleanup_list.push(ptr13)
+
+        ()
+      }
+      Timestamp(payload14) => {
+        mbt_ffi_store8(iter_base + 0, 11)
+        mbt_ffi_store32(iter_base + 8, payload14.date.year)
+        mbt_ffi_store8(iter_base + 12, payload14.date.month.to_int())
+        mbt_ffi_store8(iter_base + 13, payload14.date.day.to_int())
+        mbt_ffi_store8(iter_base + 16, payload14.time.hour.to_int())
+        mbt_ffi_store8(iter_base + 17, payload14.time.minute.to_int())
+        mbt_ffi_store8(iter_base + 18, payload14.time.second.to_int())
+        mbt_ffi_store32(
+          iter_base + 20,
+          payload14.time.nanosecond.reinterpret_as_int(),
+        )
+
+        ()
+      }
+      Timestamptz(payload15) => {
+        mbt_ffi_store8(iter_base + 0, 12)
+        mbt_ffi_store32(iter_base + 8, payload15.timestamp.date.year)
+        mbt_ffi_store8(iter_base + 12, payload15.timestamp.date.month.to_int())
+        mbt_ffi_store8(iter_base + 13, payload15.timestamp.date.day.to_int())
+        mbt_ffi_store8(iter_base + 16, payload15.timestamp.time.hour.to_int())
+        mbt_ffi_store8(iter_base + 17, payload15.timestamp.time.minute.to_int())
+        mbt_ffi_store8(iter_base + 18, payload15.timestamp.time.second.to_int())
+        mbt_ffi_store32(
+          iter_base + 20,
+          payload15.timestamp.time.nanosecond.reinterpret_as_int(),
+        )
+        mbt_ffi_store32(iter_base + 24, payload15.offset)
+
+        ()
+      }
+      Date(payload16) => {
+        mbt_ffi_store8(iter_base + 0, 13)
+        mbt_ffi_store32(iter_base + 8, payload16.year)
+        mbt_ffi_store8(iter_base + 12, payload16.month.to_int())
+        mbt_ffi_store8(iter_base + 13, payload16.day.to_int())
+
+        ()
+      }
+      Time(payload17) => {
+        mbt_ffi_store8(iter_base + 0, 14)
+        mbt_ffi_store8(iter_base + 8, payload17.hour.to_int())
+        mbt_ffi_store8(iter_base + 9, payload17.minute.to_int())
+        mbt_ffi_store8(iter_base + 10, payload17.second.to_int())
+        mbt_ffi_store32(
+          iter_base + 12,
+          payload17.nanosecond.reinterpret_as_int(),
+        )
+
+        ()
+      }
+      Timetz(payload18) => {
+        mbt_ffi_store8(iter_base + 0, 15)
+        mbt_ffi_store8(iter_base + 8, payload18.time.hour.to_int())
+        mbt_ffi_store8(iter_base + 9, payload18.time.minute.to_int())
+        mbt_ffi_store8(iter_base + 10, payload18.time.second.to_int())
+        mbt_ffi_store32(
+          iter_base + 12,
+          payload18.time.nanosecond.reinterpret_as_int(),
+        )
+        mbt_ffi_store32(iter_base + 16, payload18.offset)
+
+        ()
+      }
+      Interval(payload19) => {
+        mbt_ffi_store8(iter_base + 0, 16)
+        mbt_ffi_store32(iter_base + 8, payload19.months)
+        mbt_ffi_store32(iter_base + 12, payload19.days)
+        mbt_ffi_store64(iter_base + 16, payload19.microseconds)
+
+        ()
+      }
+      Bytea(payload20) => {
+        mbt_ffi_store8(iter_base + 0, 17)
+
+        let ptr21 = mbt_ffi_bytes2ptr(payload20)
+
+        mbt_ffi_store32(iter_base + 12, payload20.length())
+        mbt_ffi_store32(iter_base + 8, ptr21)
+        cleanup_list.push(ptr21)
+
+        ()
+      }
+      Json(payload22) => {
+        mbt_ffi_store8(iter_base + 0, 18)
+
+        let ptr23 = mbt_ffi_str2ptr(payload22)
+        mbt_ffi_store32(iter_base + 12, payload22.length())
+        mbt_ffi_store32(iter_base + 8, ptr23)
+        cleanup_list.push(ptr23)
+
+        ()
+      }
+      Jsonb(payload24) => {
+        mbt_ffi_store8(iter_base + 0, 19)
+
+        let ptr25 = mbt_ffi_str2ptr(payload24)
+        mbt_ffi_store32(iter_base + 12, payload24.length())
+        mbt_ffi_store32(iter_base + 8, ptr25)
+        cleanup_list.push(ptr25)
+
+        ()
+      }
+      Jsonpath(payload26) => {
+        mbt_ffi_store8(iter_base + 0, 20)
+
+        let ptr27 = mbt_ffi_str2ptr(payload26)
+        mbt_ffi_store32(iter_base + 12, payload26.length())
+        mbt_ffi_store32(iter_base + 8, ptr27)
+        cleanup_list.push(ptr27)
+
+        ()
+      }
+      Xml(payload28) => {
+        mbt_ffi_store8(iter_base + 0, 21)
+
+        let ptr29 = mbt_ffi_str2ptr(payload28)
+        mbt_ffi_store32(iter_base + 12, payload28.length())
+        mbt_ffi_store32(iter_base + 8, ptr29)
+        cleanup_list.push(ptr29)
+
+        ()
+      }
+      Uuid(payload30) => {
+        mbt_ffi_store8(iter_base + 0, 22)
+        mbt_ffi_store64(
+          iter_base + 8,
+          payload30.high_bits.reinterpret_as_int64(),
+        )
+        mbt_ffi_store64(
+          iter_base + 16,
+          payload30.low_bits.reinterpret_as_int64(),
+        )
+
+        ()
+      }
+      Inet(payload31) => {
+        mbt_ffi_store8(iter_base + 0, 23)
+
+        match payload31 {
+          Ipv4(payload32) => {
+            mbt_ffi_store8(iter_base + 8, 0)
+            mbt_ffi_store8(iter_base + 10, payload32.0.to_int())
+            mbt_ffi_store8(iter_base + 11, payload32.1.to_int())
+            mbt_ffi_store8(iter_base + 12, payload32.2.to_int())
+            mbt_ffi_store8(iter_base + 13, payload32.3.to_int())
+
+            ()
+          }
+          Ipv6(payload33) => {
+            mbt_ffi_store8(iter_base + 8, 1)
+            mbt_ffi_store16(iter_base + 10, payload33.0.reinterpret_as_int())
+            mbt_ffi_store16(iter_base + 12, payload33.1.reinterpret_as_int())
+            mbt_ffi_store16(iter_base + 14, payload33.2.reinterpret_as_int())
+            mbt_ffi_store16(iter_base + 16, payload33.3.reinterpret_as_int())
+            mbt_ffi_store16(iter_base + 18, payload33.4.reinterpret_as_int())
+            mbt_ffi_store16(iter_base + 20, payload33.5.reinterpret_as_int())
+            mbt_ffi_store16(iter_base + 22, payload33.6.reinterpret_as_int())
+            mbt_ffi_store16(iter_base + 24, payload33.7.reinterpret_as_int())
+
+            ()
+          }
+        }
+
+        ()
+      }
+      Cidr(payload34) => {
+        mbt_ffi_store8(iter_base + 0, 24)
+
+        match payload34 {
+          Ipv4(payload35) => {
+            mbt_ffi_store8(iter_base + 8, 0)
+            mbt_ffi_store8(iter_base + 10, payload35.0.to_int())
+            mbt_ffi_store8(iter_base + 11, payload35.1.to_int())
+            mbt_ffi_store8(iter_base + 12, payload35.2.to_int())
+            mbt_ffi_store8(iter_base + 13, payload35.3.to_int())
+
+            ()
+          }
+          Ipv6(payload36) => {
+            mbt_ffi_store8(iter_base + 8, 1)
+            mbt_ffi_store16(iter_base + 10, payload36.0.reinterpret_as_int())
+            mbt_ffi_store16(iter_base + 12, payload36.1.reinterpret_as_int())
+            mbt_ffi_store16(iter_base + 14, payload36.2.reinterpret_as_int())
+            mbt_ffi_store16(iter_base + 16, payload36.3.reinterpret_as_int())
+            mbt_ffi_store16(iter_base + 18, payload36.4.reinterpret_as_int())
+            mbt_ffi_store16(iter_base + 20, payload36.5.reinterpret_as_int())
+            mbt_ffi_store16(iter_base + 22, payload36.6.reinterpret_as_int())
+            mbt_ffi_store16(iter_base + 24, payload36.7.reinterpret_as_int())
+
+            ()
+          }
+        }
+
+        ()
+      }
+      Macaddr(payload37) => {
+        mbt_ffi_store8(iter_base + 0, 25)
+        mbt_ffi_store8(iter_base + 8, payload37.octets.0.to_int())
+        mbt_ffi_store8(iter_base + 9, payload37.octets.1.to_int())
+        mbt_ffi_store8(iter_base + 10, payload37.octets.2.to_int())
+        mbt_ffi_store8(iter_base + 11, payload37.octets.3.to_int())
+        mbt_ffi_store8(iter_base + 12, payload37.octets.4.to_int())
+        mbt_ffi_store8(iter_base + 13, payload37.octets.5.to_int())
+
+        ()
+      }
+      Bit(payload38) => {
+        mbt_ffi_store8(iter_base + 0, 26)
+
+        let address = mbt_ffi_malloc(payload38.length() * 1)
+        for index = 0; index < payload38.length(); index = index + 1 {
+          let iter_elem : Bool = payload38[index]
+          let iter_base = address + index * 1
+          mbt_ffi_store8(iter_base + 0, if iter_elem { 1 } else { 0 })
+        }
+        mbt_ffi_store32(iter_base + 12, payload38.length())
+        mbt_ffi_store32(iter_base + 8, address)
+        cleanup_list.push(address)
+
+        ()
+      }
+      Varbit(payload39) => {
+        mbt_ffi_store8(iter_base + 0, 27)
+
+        let address40 = mbt_ffi_malloc(payload39.length() * 1)
+        for index41 = 0; index41 < payload39.length(); index41 = index41 + 1 {
+          let iter_elem : Bool = payload39[index41]
+          let iter_base = address40 + index41 * 1
+          mbt_ffi_store8(iter_base + 0, if iter_elem { 1 } else { 0 })
+        }
+        mbt_ffi_store32(iter_base + 12, payload39.length())
+        mbt_ffi_store32(iter_base + 8, address40)
+        cleanup_list.push(address40)
+
+        ()
+      }
+      Int4range(payload42) => {
+        mbt_ffi_store8(iter_base + 0, 28)
+
+        match payload42.start {
+          Included(payload43) => {
+            mbt_ffi_store8(iter_base + 8, 0)
+            mbt_ffi_store32(iter_base + 12, payload43)
+
+            ()
+          }
+          Excluded(payload44) => {
+            mbt_ffi_store8(iter_base + 8, 1)
+            mbt_ffi_store32(iter_base + 12, payload44)
+
+            ()
+          }
+          Unbounded => {
+            mbt_ffi_store8(iter_base + 8, 2)
+
+            ()
+          }
+        }
+
+        match payload42.end {
+          Included(payload46) => {
+            mbt_ffi_store8(iter_base + 16, 0)
+            mbt_ffi_store32(iter_base + 20, payload46)
+
+            ()
+          }
+          Excluded(payload47) => {
+            mbt_ffi_store8(iter_base + 16, 1)
+            mbt_ffi_store32(iter_base + 20, payload47)
+
+            ()
+          }
+          Unbounded => {
+            mbt_ffi_store8(iter_base + 16, 2)
+
+            ()
+          }
+        }
+
+        ()
+      }
+      Int8range(payload49) => {
+        mbt_ffi_store8(iter_base + 0, 29)
+
+        match payload49.start {
+          Included(payload50) => {
+            mbt_ffi_store8(iter_base + 8, 0)
+            mbt_ffi_store64(iter_base + 16, payload50)
+
+            ()
+          }
+          Excluded(payload51) => {
+            mbt_ffi_store8(iter_base + 8, 1)
+            mbt_ffi_store64(iter_base + 16, payload51)
+
+            ()
+          }
+          Unbounded => {
+            mbt_ffi_store8(iter_base + 8, 2)
+
+            ()
+          }
+        }
+
+        match payload49.end {
+          Included(payload53) => {
+            mbt_ffi_store8(iter_base + 24, 0)
+            mbt_ffi_store64(iter_base + 32, payload53)
+
+            ()
+          }
+          Excluded(payload54) => {
+            mbt_ffi_store8(iter_base + 24, 1)
+            mbt_ffi_store64(iter_base + 32, payload54)
+
+            ()
+          }
+          Unbounded => {
+            mbt_ffi_store8(iter_base + 24, 2)
+
+            ()
+          }
+        }
+
+        ()
+      }
+      Numrange(payload56) => {
+        mbt_ffi_store8(iter_base + 0, 30)
+
+        match payload56.start {
+          Included(payload57) => {
+            mbt_ffi_store8(iter_base + 8, 0)
+
+            let ptr58 = mbt_ffi_str2ptr(payload57)
+            mbt_ffi_store32(iter_base + 16, payload57.length())
+            mbt_ffi_store32(iter_base + 12, ptr58)
+            cleanup_list.push(ptr58)
+
+            ()
+          }
+          Excluded(payload59) => {
+            mbt_ffi_store8(iter_base + 8, 1)
+
+            let ptr60 = mbt_ffi_str2ptr(payload59)
+            mbt_ffi_store32(iter_base + 16, payload59.length())
+            mbt_ffi_store32(iter_base + 12, ptr60)
+            cleanup_list.push(ptr60)
+
+            ()
+          }
+          Unbounded => {
+            mbt_ffi_store8(iter_base + 8, 2)
+
+            ()
+          }
+        }
+
+        match payload56.end {
+          Included(payload62) => {
+            mbt_ffi_store8(iter_base + 20, 0)
+
+            let ptr63 = mbt_ffi_str2ptr(payload62)
+            mbt_ffi_store32(iter_base + 28, payload62.length())
+            mbt_ffi_store32(iter_base + 24, ptr63)
+            cleanup_list.push(ptr63)
+
+            ()
+          }
+          Excluded(payload64) => {
+            mbt_ffi_store8(iter_base + 20, 1)
+
+            let ptr65 = mbt_ffi_str2ptr(payload64)
+            mbt_ffi_store32(iter_base + 28, payload64.length())
+            mbt_ffi_store32(iter_base + 24, ptr65)
+            cleanup_list.push(ptr65)
+
+            ()
+          }
+          Unbounded => {
+            mbt_ffi_store8(iter_base + 20, 2)
+
+            ()
+          }
+        }
+
+        ()
+      }
+      Tsrange(payload67) => {
+        mbt_ffi_store8(iter_base + 0, 31)
+
+        match payload67.start {
+          Included(payload68) => {
+            mbt_ffi_store8(iter_base + 8, 0)
+            mbt_ffi_store32(iter_base + 12, payload68.date.year)
+            mbt_ffi_store8(iter_base + 16, payload68.date.month.to_int())
+            mbt_ffi_store8(iter_base + 17, payload68.date.day.to_int())
+            mbt_ffi_store8(iter_base + 20, payload68.time.hour.to_int())
+            mbt_ffi_store8(iter_base + 21, payload68.time.minute.to_int())
+            mbt_ffi_store8(iter_base + 22, payload68.time.second.to_int())
+            mbt_ffi_store32(
+              iter_base + 24,
+              payload68.time.nanosecond.reinterpret_as_int(),
+            )
+
+            ()
+          }
+          Excluded(payload69) => {
+            mbt_ffi_store8(iter_base + 8, 1)
+            mbt_ffi_store32(iter_base + 12, payload69.date.year)
+            mbt_ffi_store8(iter_base + 16, payload69.date.month.to_int())
+            mbt_ffi_store8(iter_base + 17, payload69.date.day.to_int())
+            mbt_ffi_store8(iter_base + 20, payload69.time.hour.to_int())
+            mbt_ffi_store8(iter_base + 21, payload69.time.minute.to_int())
+            mbt_ffi_store8(iter_base + 22, payload69.time.second.to_int())
+            mbt_ffi_store32(
+              iter_base + 24,
+              payload69.time.nanosecond.reinterpret_as_int(),
+            )
+
+            ()
+          }
+          Unbounded => {
+            mbt_ffi_store8(iter_base + 8, 2)
+
+            ()
+          }
+        }
+
+        match payload67.end {
+          Included(payload71) => {
+            mbt_ffi_store8(iter_base + 28, 0)
+            mbt_ffi_store32(iter_base + 32, payload71.date.year)
+            mbt_ffi_store8(iter_base + 36, payload71.date.month.to_int())
+            mbt_ffi_store8(iter_base + 37, payload71.date.day.to_int())
+            mbt_ffi_store8(iter_base + 40, payload71.time.hour.to_int())
+            mbt_ffi_store8(iter_base + 41, payload71.time.minute.to_int())
+            mbt_ffi_store8(iter_base + 42, payload71.time.second.to_int())
+            mbt_ffi_store32(
+              iter_base + 44,
+              payload71.time.nanosecond.reinterpret_as_int(),
+            )
+
+            ()
+          }
+          Excluded(payload72) => {
+            mbt_ffi_store8(iter_base + 28, 1)
+            mbt_ffi_store32(iter_base + 32, payload72.date.year)
+            mbt_ffi_store8(iter_base + 36, payload72.date.month.to_int())
+            mbt_ffi_store8(iter_base + 37, payload72.date.day.to_int())
+            mbt_ffi_store8(iter_base + 40, payload72.time.hour.to_int())
+            mbt_ffi_store8(iter_base + 41, payload72.time.minute.to_int())
+            mbt_ffi_store8(iter_base + 42, payload72.time.second.to_int())
+            mbt_ffi_store32(
+              iter_base + 44,
+              payload72.time.nanosecond.reinterpret_as_int(),
+            )
+
+            ()
+          }
+          Unbounded => {
+            mbt_ffi_store8(iter_base + 28, 2)
+
+            ()
+          }
+        }
+
+        ()
+      }
+      Tstzrange(payload74) => {
+        mbt_ffi_store8(iter_base + 0, 32)
+
+        match payload74.start {
+          Included(payload75) => {
+            mbt_ffi_store8(iter_base + 8, 0)
+            mbt_ffi_store32(iter_base + 12, payload75.timestamp.date.year)
+            mbt_ffi_store8(
+              iter_base + 16,
+              payload75.timestamp.date.month.to_int(),
+            )
+            mbt_ffi_store8(
+              iter_base + 17,
+              payload75.timestamp.date.day.to_int(),
+            )
+            mbt_ffi_store8(
+              iter_base + 20,
+              payload75.timestamp.time.hour.to_int(),
+            )
+            mbt_ffi_store8(
+              iter_base + 21,
+              payload75.timestamp.time.minute.to_int(),
+            )
+            mbt_ffi_store8(
+              iter_base + 22,
+              payload75.timestamp.time.second.to_int(),
+            )
+            mbt_ffi_store32(
+              iter_base + 24,
+              payload75.timestamp.time.nanosecond.reinterpret_as_int(),
+            )
+            mbt_ffi_store32(iter_base + 28, payload75.offset)
+
+            ()
+          }
+          Excluded(payload76) => {
+            mbt_ffi_store8(iter_base + 8, 1)
+            mbt_ffi_store32(iter_base + 12, payload76.timestamp.date.year)
+            mbt_ffi_store8(
+              iter_base + 16,
+              payload76.timestamp.date.month.to_int(),
+            )
+            mbt_ffi_store8(
+              iter_base + 17,
+              payload76.timestamp.date.day.to_int(),
+            )
+            mbt_ffi_store8(
+              iter_base + 20,
+              payload76.timestamp.time.hour.to_int(),
+            )
+            mbt_ffi_store8(
+              iter_base + 21,
+              payload76.timestamp.time.minute.to_int(),
+            )
+            mbt_ffi_store8(
+              iter_base + 22,
+              payload76.timestamp.time.second.to_int(),
+            )
+            mbt_ffi_store32(
+              iter_base + 24,
+              payload76.timestamp.time.nanosecond.reinterpret_as_int(),
+            )
+            mbt_ffi_store32(iter_base + 28, payload76.offset)
+
+            ()
+          }
+          Unbounded => {
+            mbt_ffi_store8(iter_base + 8, 2)
+
+            ()
+          }
+        }
+
+        match payload74.end {
+          Included(payload78) => {
+            mbt_ffi_store8(iter_base + 32, 0)
+            mbt_ffi_store32(iter_base + 36, payload78.timestamp.date.year)
+            mbt_ffi_store8(
+              iter_base + 40,
+              payload78.timestamp.date.month.to_int(),
+            )
+            mbt_ffi_store8(
+              iter_base + 41,
+              payload78.timestamp.date.day.to_int(),
+            )
+            mbt_ffi_store8(
+              iter_base + 44,
+              payload78.timestamp.time.hour.to_int(),
+            )
+            mbt_ffi_store8(
+              iter_base + 45,
+              payload78.timestamp.time.minute.to_int(),
+            )
+            mbt_ffi_store8(
+              iter_base + 46,
+              payload78.timestamp.time.second.to_int(),
+            )
+            mbt_ffi_store32(
+              iter_base + 48,
+              payload78.timestamp.time.nanosecond.reinterpret_as_int(),
+            )
+            mbt_ffi_store32(iter_base + 52, payload78.offset)
+
+            ()
+          }
+          Excluded(payload79) => {
+            mbt_ffi_store8(iter_base + 32, 1)
+            mbt_ffi_store32(iter_base + 36, payload79.timestamp.date.year)
+            mbt_ffi_store8(
+              iter_base + 40,
+              payload79.timestamp.date.month.to_int(),
+            )
+            mbt_ffi_store8(
+              iter_base + 41,
+              payload79.timestamp.date.day.to_int(),
+            )
+            mbt_ffi_store8(
+              iter_base + 44,
+              payload79.timestamp.time.hour.to_int(),
+            )
+            mbt_ffi_store8(
+              iter_base + 45,
+              payload79.timestamp.time.minute.to_int(),
+            )
+            mbt_ffi_store8(
+              iter_base + 46,
+              payload79.timestamp.time.second.to_int(),
+            )
+            mbt_ffi_store32(
+              iter_base + 48,
+              payload79.timestamp.time.nanosecond.reinterpret_as_int(),
+            )
+            mbt_ffi_store32(iter_base + 52, payload79.offset)
+
+            ()
+          }
+          Unbounded => {
+            mbt_ffi_store8(iter_base + 32, 2)
+
+            ()
+          }
+        }
+
+        ()
+      }
+      Daterange(payload81) => {
+        mbt_ffi_store8(iter_base + 0, 33)
+
+        match payload81.start {
+          Included(payload82) => {
+            mbt_ffi_store8(iter_base + 8, 0)
+            mbt_ffi_store32(iter_base + 12, payload82.year)
+            mbt_ffi_store8(iter_base + 16, payload82.month.to_int())
+            mbt_ffi_store8(iter_base + 17, payload82.day.to_int())
+
+            ()
+          }
+          Excluded(payload83) => {
+            mbt_ffi_store8(iter_base + 8, 1)
+            mbt_ffi_store32(iter_base + 12, payload83.year)
+            mbt_ffi_store8(iter_base + 16, payload83.month.to_int())
+            mbt_ffi_store8(iter_base + 17, payload83.day.to_int())
+
+            ()
+          }
+          Unbounded => {
+            mbt_ffi_store8(iter_base + 8, 2)
+
+            ()
+          }
+        }
+
+        match payload81.end {
+          Included(payload85) => {
+            mbt_ffi_store8(iter_base + 20, 0)
+            mbt_ffi_store32(iter_base + 24, payload85.year)
+            mbt_ffi_store8(iter_base + 28, payload85.month.to_int())
+            mbt_ffi_store8(iter_base + 29, payload85.day.to_int())
+
+            ()
+          }
+          Excluded(payload86) => {
+            mbt_ffi_store8(iter_base + 20, 1)
+            mbt_ffi_store32(iter_base + 24, payload86.year)
+            mbt_ffi_store8(iter_base + 28, payload86.month.to_int())
+            mbt_ffi_store8(iter_base + 29, payload86.day.to_int())
+
+            ()
+          }
+          Unbounded => {
+            mbt_ffi_store8(iter_base + 20, 2)
+
+            ()
+          }
+        }
+
+        ()
+      }
+      Money(payload88) => {
+        mbt_ffi_store8(iter_base + 0, 34)
+        mbt_ffi_store64(iter_base + 8, payload88)
+
+        ()
+      }
+      Oid(payload89) => {
+        mbt_ffi_store8(iter_base + 0, 35)
+        mbt_ffi_store32(iter_base + 8, payload89.reinterpret_as_int())
+
+        ()
+      }
+      Enumeration(payload90) => {
+        mbt_ffi_store8(iter_base + 0, 36)
+
+        let ptr91 = mbt_ffi_str2ptr(payload90.name)
+        mbt_ffi_store32(iter_base + 12, payload90.name.length())
+        mbt_ffi_store32(iter_base + 8, ptr91)
+
+        let ptr92 = mbt_ffi_str2ptr(payload90.value)
+        mbt_ffi_store32(iter_base + 20, payload90.value.length())
+        mbt_ffi_store32(iter_base + 16, ptr92)
+        cleanup_list.push(ptr91)
+        cleanup_list.push(ptr92)
+
+        ()
+      }
+      Composite(payload93) => {
+        mbt_ffi_store8(iter_base + 0, 37)
+
+        let ptr94 = mbt_ffi_str2ptr(payload93.name)
+        mbt_ffi_store32(iter_base + 12, payload93.name.length())
+        mbt_ffi_store32(iter_base + 8, ptr94)
+
+        let address96 = mbt_ffi_malloc(payload93.values.length() * 4)
+        for index97 = 0
+            index97 < payload93.values.length()
+            index97 = index97 + 1 {
+          let iter_elem : LazyDbValue = payload93.values[index97]
+          let iter_base = address96 + index97 * 4
+
+          let LazyDbValue(handle95) = iter_elem
+          mbt_ffi_store32(iter_base + 0, handle95)
+        }
+        mbt_ffi_store32(iter_base + 20, payload93.values.length())
+        mbt_ffi_store32(iter_base + 16, address96)
+        cleanup_list.push(ptr94)
+        cleanup_list.push(address96)
+
+        ()
+      }
+      Domain(payload98) => {
+        mbt_ffi_store8(iter_base + 0, 38)
+
+        let ptr99 = mbt_ffi_str2ptr(payload98.name)
+        mbt_ffi_store32(iter_base + 12, payload98.name.length())
+        mbt_ffi_store32(iter_base + 8, ptr99)
+
+        let LazyDbValue(handle100) = payload98.value
+        mbt_ffi_store32(iter_base + 16, handle100)
+        cleanup_list.push(ptr99)
+
+        ()
+      }
+      Array(payload101) => {
+        mbt_ffi_store8(iter_base + 0, 39)
+
+        let address103 = mbt_ffi_malloc(payload101.length() * 4)
+        for index104 = 0
+            index104 < payload101.length()
+            index104 = index104 + 1 {
+          let iter_elem : LazyDbValue = payload101[index104]
+          let iter_base = address103 + index104 * 4
+
+          let LazyDbValue(handle102) = iter_elem
+          mbt_ffi_store32(iter_base + 0, handle102)
+        }
+        mbt_ffi_store32(iter_base + 12, payload101.length())
+        mbt_ffi_store32(iter_base + 8, address103)
+        cleanup_list.push(address103)
+
+        ()
+      }
+      Range(payload105) => {
+        mbt_ffi_store8(iter_base + 0, 40)
+
+        let ptr106 = mbt_ffi_str2ptr(payload105.name)
+        mbt_ffi_store32(iter_base + 12, payload105.name.length())
+        mbt_ffi_store32(iter_base + 8, ptr106)
+
+        match payload105.value.start {
+          Included(payload107) => {
+            mbt_ffi_store8(iter_base + 16, 0)
+
+            let LazyDbValue(handle108) = payload107
+            mbt_ffi_store32(iter_base + 20, handle108)
+
+            ()
+          }
+          Excluded(payload109) => {
+            mbt_ffi_store8(iter_base + 16, 1)
+
+            let LazyDbValue(handle110) = payload109
+            mbt_ffi_store32(iter_base + 20, handle110)
+
+            ()
+          }
+          Unbounded => {
+            mbt_ffi_store8(iter_base + 16, 2)
+
+            ()
+          }
+        }
+
+        match payload105.value.end {
+          Included(payload112) => {
+            mbt_ffi_store8(iter_base + 24, 0)
+
+            let LazyDbValue(handle113) = payload112
+            mbt_ffi_store32(iter_base + 28, handle113)
+
+            ()
+          }
+          Excluded(payload114) => {
+            mbt_ffi_store8(iter_base + 24, 1)
+
+            let LazyDbValue(handle115) = payload114
+            mbt_ffi_store32(iter_base + 28, handle115)
+
+            ()
+          }
+          Unbounded => {
+            mbt_ffi_store8(iter_base + 24, 2)
+
+            ()
+          }
+        }
+        cleanup_list.push(ptr106)
+
+        ()
+      }
+      Null => {
+        mbt_ffi_store8(iter_base + 0, 41)
+
+        ()
+      }
+      Vector(payload118) => {
+        mbt_ffi_store8(iter_base + 0, 42)
+
+        let ptr119 = mbt_ffi_float_array2ptr(payload118)
+
+        mbt_ffi_store32(iter_base + 12, payload118.length())
+        mbt_ffi_store32(iter_base + 8, ptr119)
+        cleanup_list.push(ptr119)
+
+        ()
+      }
+      Halfvec(payload120) => {
+        mbt_ffi_store8(iter_base + 0, 43)
+
+        let ptr121 = mbt_ffi_float_array2ptr(payload120)
+
+        mbt_ffi_store32(iter_base + 12, payload120.length())
+        mbt_ffi_store32(iter_base + 8, ptr121)
+        cleanup_list.push(ptr121)
+
+        ()
+      }
+      Sparsevec(payload122) => {
+        mbt_ffi_store8(iter_base + 0, 44)
+        mbt_ffi_store32(iter_base + 8, payload122.dim)
+
+        let ptr123 = mbt_ffi_int_array2ptr(payload122.indices)
+
+        mbt_ffi_store32(iter_base + 16, payload122.indices.length())
+        mbt_ffi_store32(iter_base + 12, ptr123)
+
+        let ptr124 = mbt_ffi_float_array2ptr(payload122.values)
+
+        mbt_ffi_store32(iter_base + 24, payload122.values.length())
+        mbt_ffi_store32(iter_base + 20, ptr124)
+        cleanup_list.push(ptr123)
+        cleanup_list.push(ptr124)
+
+        ()
+      }
+    }
+  }
+  let return_area = mbt_ffi_malloc(20)
+  wasmImportMethodDbConnectionQuery(
+    handle,
+    ptr,
+    statement.length(),
+    address125,
+    params.length(),
+    return_area,
+  )
+
+  let lifted194 = match mbt_ffi_load8_u(return_area + 0) {
+    0 => {
+      let array134 : Array[DbColumn] = []
+      for index135 = 0
+          index135 < mbt_ffi_load32(return_area + 8)
+          index135 = index135 + 1 {
+        let iter_base = mbt_ffi_load32(return_area + 4) + index135 * 48
+
+        let result = mbt_ffi_ptr2str(
+          mbt_ffi_load32(iter_base + 8),
+          mbt_ffi_load32(iter_base + 12),
+        )
+
+        let lifted = match mbt_ffi_load8_u(iter_base + 16) {
+          0 => DbColumnType::Character
+          1 => DbColumnType::Int2
+          2 => DbColumnType::Int4
+          3 => DbColumnType::Int8
+          4 => DbColumnType::Float4
+          5 => DbColumnType::Float8
+          6 => DbColumnType::Numeric
+          7 => DbColumnType::Boolean
+          8 => DbColumnType::Text
+          9 => DbColumnType::Varchar
+          10 => DbColumnType::Bpchar
+          11 => DbColumnType::Timestamp
+          12 => DbColumnType::Timestamptz
+          13 => DbColumnType::Date
+          14 => DbColumnType::Time
+          15 => DbColumnType::Timetz
+          16 => DbColumnType::Interval
+          17 => DbColumnType::Bytea
+          18 => DbColumnType::Uuid
+          19 => DbColumnType::Xml
+          20 => DbColumnType::Json
+          21 => DbColumnType::Jsonb
+          22 => DbColumnType::Jsonpath
+          23 => DbColumnType::Inet
+          24 => DbColumnType::Cidr
+          25 => DbColumnType::Macaddr
+          26 => DbColumnType::Bit
+          27 => DbColumnType::Varbit
+          28 => DbColumnType::Int4range
+          29 => DbColumnType::Int8range
+          30 => DbColumnType::Numrange
+          31 => DbColumnType::Tsrange
+          32 => DbColumnType::Tstzrange
+          33 => DbColumnType::Daterange
+          34 => DbColumnType::Money
+          35 => DbColumnType::Oid
+          36 => {
+            let result127 = mbt_ffi_ptr2str(
+              mbt_ffi_load32(iter_base + 20),
+              mbt_ffi_load32(iter_base + 24),
+            )
+
+            DbColumnType::Enumeration(EnumerationType::{ name: result127, })
+          }
+          37 => {
+            let result128 = mbt_ffi_ptr2str(
+              mbt_ffi_load32(iter_base + 20),
+              mbt_ffi_load32(iter_base + 24),
+            )
+
+            let array : Array[(String, LazyDbColumnType)] = []
+            for index130 = 0
+                index130 < mbt_ffi_load32(iter_base + 32)
+                index130 = index130 + 1 {
+              let iter_base = mbt_ffi_load32(iter_base + 28) + index130 * 12
+
+              let result129 = mbt_ffi_ptr2str(
+                mbt_ffi_load32(iter_base + 0),
+                mbt_ffi_load32(iter_base + 4),
+              )
+
+              array.push(
+                (
+                  result129,
+                  LazyDbColumnType::LazyDbColumnType(
+                    mbt_ffi_load32(iter_base + 8),
+                  ),
+                ),
+              )
+            }
+            mbt_ffi_free(mbt_ffi_load32(iter_base + 28))
+
+            DbColumnType::Composite(CompositeType::{
+              name: result128,
+              attributes: array,
+            })
+          }
+          38 => {
+            let result131 = mbt_ffi_ptr2str(
+              mbt_ffi_load32(iter_base + 20),
+              mbt_ffi_load32(iter_base + 24),
+            )
+
+            DbColumnType::Domain(DomainType::{
+              name: result131,
+              base_type: LazyDbColumnType::LazyDbColumnType(
+                mbt_ffi_load32(iter_base + 28),
+              ),
+            })
+          }
+          39 =>
+            DbColumnType::Array(
+              LazyDbColumnType::LazyDbColumnType(mbt_ffi_load32(iter_base + 20)),
+            )
+          40 => {
+            let result132 = mbt_ffi_ptr2str(
+              mbt_ffi_load32(iter_base + 20),
+              mbt_ffi_load32(iter_base + 24),
+            )
+
+            DbColumnType::Range(RangeType::{
+              name: result132,
+              base_type: LazyDbColumnType::LazyDbColumnType(
+                mbt_ffi_load32(iter_base + 28),
+              ),
+            })
+          }
+          41 => DbColumnType::Vector
+          42 => DbColumnType::Halfvec
+          43 => DbColumnType::Sparsevec
+          _ => panic()
+        }
+
+        let result133 = mbt_ffi_ptr2str(
+          mbt_ffi_load32(iter_base + 36),
+          mbt_ffi_load32(iter_base + 40),
+        )
+
+        array134.push(DbColumn::{
+          ordinal: mbt_ffi_load64(iter_base + 0).reinterpret_as_uint64(),
+          name: result,
+          db_type: lifted,
+          db_type_name: result133,
+        })
+      }
+      mbt_ffi_free(mbt_ffi_load32(return_area + 4))
+
+      let array185 : Array[DbRow] = []
+      for index186 = 0
+          index186 < mbt_ffi_load32(return_area + 16)
+          index186 = index186 + 1 {
+        let iter_base = mbt_ffi_load32(return_area + 12) + index186 * 8
+
+        let array183 : Array[DbValue] = []
+        for index184 = 0
+            index184 < mbt_ffi_load32(iter_base + 4)
+            index184 = index184 + 1 {
+          let iter_base = mbt_ffi_load32(iter_base + 0) + index184 * 56
+
+          let lifted182 = match mbt_ffi_load8_u(iter_base + 0) {
             0 => DbValue::Character(mbt_ffi_load8(iter_base + 8) - 0x100)
             1 => DbValue::Int2(mbt_ffi_load16(iter_base + 8) - 0x10000)
             2 => DbValue::Int4(mbt_ffi_load32(iter_base + 8))
@@ -4366,37 +4711,37 @@ pub fn DbConnection::query(
             4 => DbValue::Float4(mbt_ffi_loadf32(iter_base + 8))
             5 => DbValue::Float8(mbt_ffi_loadf64(iter_base + 8))
             6 => {
-              let result129 = mbt_ffi_ptr2str(
+              let result136 = mbt_ffi_ptr2str(
                 mbt_ffi_load32(iter_base + 8),
                 mbt_ffi_load32(iter_base + 12),
               )
 
-              DbValue::Numeric(result129)
+              DbValue::Numeric(result136)
             }
             7 => DbValue::Boolean(mbt_ffi_load8_u(iter_base + 8) != 0)
             8 => {
-              let result130 = mbt_ffi_ptr2str(
+              let result137 = mbt_ffi_ptr2str(
                 mbt_ffi_load32(iter_base + 8),
                 mbt_ffi_load32(iter_base + 12),
               )
 
-              DbValue::Text(result130)
+              DbValue::Text(result137)
             }
             9 => {
-              let result131 = mbt_ffi_ptr2str(
+              let result138 = mbt_ffi_ptr2str(
                 mbt_ffi_load32(iter_base + 8),
                 mbt_ffi_load32(iter_base + 12),
               )
 
-              DbValue::Varchar(result131)
+              DbValue::Varchar(result138)
             }
             10 => {
-              let result132 = mbt_ffi_ptr2str(
+              let result139 = mbt_ffi_ptr2str(
                 mbt_ffi_load32(iter_base + 8),
                 mbt_ffi_load32(iter_base + 12),
               )
 
-              DbValue::Bpchar(result132)
+              DbValue::Bpchar(result139)
             }
             11 =>
               DbValue::Timestamp(@types.Timestamp::{
@@ -4459,44 +4804,44 @@ pub fn DbConnection::query(
                 microseconds: mbt_ffi_load64(iter_base + 16),
               })
             17 => {
-              let result133 = mbt_ffi_ptr2bytes(
+              let result140 = mbt_ffi_ptr2bytes(
                 mbt_ffi_load32(iter_base + 8),
                 mbt_ffi_load32(iter_base + 12),
               )
 
-              DbValue::Bytea(result133)
+              DbValue::Bytea(result140)
             }
             18 => {
-              let result134 = mbt_ffi_ptr2str(
+              let result141 = mbt_ffi_ptr2str(
                 mbt_ffi_load32(iter_base + 8),
                 mbt_ffi_load32(iter_base + 12),
               )
 
-              DbValue::Json(result134)
+              DbValue::Json(result141)
             }
             19 => {
-              let result135 = mbt_ffi_ptr2str(
+              let result142 = mbt_ffi_ptr2str(
                 mbt_ffi_load32(iter_base + 8),
                 mbt_ffi_load32(iter_base + 12),
               )
 
-              DbValue::Jsonb(result135)
+              DbValue::Jsonb(result142)
             }
             20 => {
-              let result136 = mbt_ffi_ptr2str(
+              let result143 = mbt_ffi_ptr2str(
                 mbt_ffi_load32(iter_base + 8),
                 mbt_ffi_load32(iter_base + 12),
               )
 
-              DbValue::Jsonpath(result136)
+              DbValue::Jsonpath(result143)
             }
             21 => {
-              let result137 = mbt_ffi_ptr2str(
+              let result144 = mbt_ffi_ptr2str(
                 mbt_ffi_load32(iter_base + 8),
                 mbt_ffi_load32(iter_base + 12),
               )
 
-              DbValue::Xml(result137)
+              DbValue::Xml(result144)
             }
             22 =>
               DbValue::Uuid(@types.Uuid::{
@@ -4504,7 +4849,7 @@ pub fn DbConnection::query(
                 low_bits: mbt_ffi_load64(iter_base + 16).reinterpret_as_uint64(),
               })
             23 => {
-              let lifted138 = match mbt_ffi_load8_u(iter_base + 8) {
+              let lifted145 = match mbt_ffi_load8_u(iter_base + 8) {
                 0 =>
                   @types.IpAddress::Ipv4(
                     (
@@ -4546,10 +4891,10 @@ pub fn DbConnection::query(
                 _ => panic()
               }
 
-              DbValue::Inet(lifted138)
+              DbValue::Inet(lifted145)
             }
             24 => {
-              let lifted139 = match mbt_ffi_load8_u(iter_base + 8) {
+              let lifted146 = match mbt_ffi_load8_u(iter_base + 8) {
                 0 =>
                   @types.IpAddress::Ipv4(
                     (
@@ -4591,7 +4936,7 @@ pub fn DbConnection::query(
                 _ => panic()
               }
 
-              DbValue::Cidr(lifted139)
+              DbValue::Cidr(lifted146)
             }
             25 =>
               DbValue::Macaddr(@types.MacAddress::{
@@ -4605,40 +4950,40 @@ pub fn DbConnection::query(
                 ),
               })
             26 => {
-              let array140 : Array[Bool] = []
-              for index141 = 0
-                  index141 < mbt_ffi_load32(iter_base + 12)
-                  index141 = index141 + 1 {
-                let iter_base = mbt_ffi_load32(iter_base + 8) + index141 * 1
+              let array147 : Array[Bool] = []
+              for index148 = 0
+                  index148 < mbt_ffi_load32(iter_base + 12)
+                  index148 = index148 + 1 {
+                let iter_base = mbt_ffi_load32(iter_base + 8) + index148 * 1
 
-                array140.push(mbt_ffi_load8_u(iter_base + 0) != 0)
+                array147.push(mbt_ffi_load8_u(iter_base + 0) != 0)
               }
               mbt_ffi_free(mbt_ffi_load32(iter_base + 8))
 
-              DbValue::Bit(array140)
+              DbValue::Bit(array147)
             }
             27 => {
-              let array142 : Array[Bool] = []
-              for index143 = 0
-                  index143 < mbt_ffi_load32(iter_base + 12)
-                  index143 = index143 + 1 {
-                let iter_base = mbt_ffi_load32(iter_base + 8) + index143 * 1
+              let array149 : Array[Bool] = []
+              for index150 = 0
+                  index150 < mbt_ffi_load32(iter_base + 12)
+                  index150 = index150 + 1 {
+                let iter_base = mbt_ffi_load32(iter_base + 8) + index150 * 1
 
-                array142.push(mbt_ffi_load8_u(iter_base + 0) != 0)
+                array149.push(mbt_ffi_load8_u(iter_base + 0) != 0)
               }
               mbt_ffi_free(mbt_ffi_load32(iter_base + 8))
 
-              DbValue::Varbit(array142)
+              DbValue::Varbit(array149)
             }
             28 => {
-              let lifted144 = match mbt_ffi_load8_u(iter_base + 8) {
+              let lifted151 = match mbt_ffi_load8_u(iter_base + 8) {
                 0 => Int4bound::Included(mbt_ffi_load32(iter_base + 12))
                 1 => Int4bound::Excluded(mbt_ffi_load32(iter_base + 12))
                 2 => Int4bound::Unbounded
                 _ => panic()
               }
 
-              let lifted145 = match mbt_ffi_load8_u(iter_base + 16) {
+              let lifted152 = match mbt_ffi_load8_u(iter_base + 16) {
                 0 => Int4bound::Included(mbt_ffi_load32(iter_base + 20))
                 1 => Int4bound::Excluded(mbt_ffi_load32(iter_base + 20))
                 2 => Int4bound::Unbounded
@@ -4646,19 +4991,19 @@ pub fn DbConnection::query(
               }
 
               DbValue::Int4range(Int4range::{
-                start: lifted144,
-                end: lifted145,
+                start: lifted151,
+                end: lifted152,
               })
             }
             29 => {
-              let lifted146 = match mbt_ffi_load8_u(iter_base + 8) {
+              let lifted153 = match mbt_ffi_load8_u(iter_base + 8) {
                 0 => Int8bound::Included(mbt_ffi_load64(iter_base + 16))
                 1 => Int8bound::Excluded(mbt_ffi_load64(iter_base + 16))
                 2 => Int8bound::Unbounded
                 _ => panic()
               }
 
-              let lifted147 = match mbt_ffi_load8_u(iter_base + 24) {
+              let lifted154 = match mbt_ffi_load8_u(iter_base + 24) {
                 0 => Int8bound::Included(mbt_ffi_load64(iter_base + 32))
                 1 => Int8bound::Excluded(mbt_ffi_load64(iter_base + 32))
                 2 => Int8bound::Unbounded
@@ -4666,57 +5011,57 @@ pub fn DbConnection::query(
               }
 
               DbValue::Int8range(Int8range::{
-                start: lifted146,
-                end: lifted147,
+                start: lifted153,
+                end: lifted154,
               })
             }
             30 => {
-              let lifted150 = match mbt_ffi_load8_u(iter_base + 8) {
+              let lifted157 = match mbt_ffi_load8_u(iter_base + 8) {
                 0 => {
-                  let result148 = mbt_ffi_ptr2str(
+                  let result155 = mbt_ffi_ptr2str(
                     mbt_ffi_load32(iter_base + 12),
                     mbt_ffi_load32(iter_base + 16),
                   )
 
-                  Numbound::Included(result148)
+                  Numbound::Included(result155)
                 }
                 1 => {
-                  let result149 = mbt_ffi_ptr2str(
+                  let result156 = mbt_ffi_ptr2str(
                     mbt_ffi_load32(iter_base + 12),
                     mbt_ffi_load32(iter_base + 16),
                   )
 
-                  Numbound::Excluded(result149)
+                  Numbound::Excluded(result156)
                 }
                 2 => Numbound::Unbounded
                 _ => panic()
               }
 
-              let lifted153 = match mbt_ffi_load8_u(iter_base + 20) {
+              let lifted160 = match mbt_ffi_load8_u(iter_base + 20) {
                 0 => {
-                  let result151 = mbt_ffi_ptr2str(
+                  let result158 = mbt_ffi_ptr2str(
                     mbt_ffi_load32(iter_base + 24),
                     mbt_ffi_load32(iter_base + 28),
                   )
 
-                  Numbound::Included(result151)
+                  Numbound::Included(result158)
                 }
                 1 => {
-                  let result152 = mbt_ffi_ptr2str(
+                  let result159 = mbt_ffi_ptr2str(
                     mbt_ffi_load32(iter_base + 24),
                     mbt_ffi_load32(iter_base + 28),
                   )
 
-                  Numbound::Excluded(result152)
+                  Numbound::Excluded(result159)
                 }
                 2 => Numbound::Unbounded
                 _ => panic()
               }
 
-              DbValue::Numrange(Numrange::{ start: lifted150, end: lifted153, })
+              DbValue::Numrange(Numrange::{ start: lifted157, end: lifted160, })
             }
             31 => {
-              let lifted154 = match mbt_ffi_load8_u(iter_base + 8) {
+              let lifted161 = match mbt_ffi_load8_u(iter_base + 8) {
                 0 =>
                   Tsbound::Included(@types.Timestamp::{
                     date: @types.Date::{
@@ -4749,7 +5094,7 @@ pub fn DbConnection::query(
                 _ => panic()
               }
 
-              let lifted155 = match mbt_ffi_load8_u(iter_base + 28) {
+              let lifted162 = match mbt_ffi_load8_u(iter_base + 28) {
                 0 =>
                   Tsbound::Included(@types.Timestamp::{
                     date: @types.Date::{
@@ -4782,10 +5127,10 @@ pub fn DbConnection::query(
                 _ => panic()
               }
 
-              DbValue::Tsrange(Tsrange::{ start: lifted154, end: lifted155, })
+              DbValue::Tsrange(Tsrange::{ start: lifted161, end: lifted162, })
             }
             32 => {
-              let lifted156 = match mbt_ffi_load8_u(iter_base + 8) {
+              let lifted163 = match mbt_ffi_load8_u(iter_base + 8) {
                 0 =>
                   Tstzbound::Included(@types.Timestamptz::{
                     timestamp: @types.Timestamp::{
@@ -4824,7 +5169,7 @@ pub fn DbConnection::query(
                 _ => panic()
               }
 
-              let lifted157 = match mbt_ffi_load8_u(iter_base + 32) {
+              let lifted164 = match mbt_ffi_load8_u(iter_base + 32) {
                 0 =>
                   Tstzbound::Included(@types.Timestamptz::{
                     timestamp: @types.Timestamp::{
@@ -4864,12 +5209,12 @@ pub fn DbConnection::query(
               }
 
               DbValue::Tstzrange(Tstzrange::{
-                start: lifted156,
-                end: lifted157,
+                start: lifted163,
+                end: lifted164,
               })
             }
             33 => {
-              let lifted158 = match mbt_ffi_load8_u(iter_base + 8) {
+              let lifted165 = match mbt_ffi_load8_u(iter_base + 8) {
                 0 =>
                   Datebound::Included(@types.Date::{
                     year: mbt_ffi_load32(iter_base + 12),
@@ -4886,7 +5231,7 @@ pub fn DbConnection::query(
                 _ => panic()
               }
 
-              let lifted159 = match mbt_ffi_load8_u(iter_base + 20) {
+              let lifted166 = match mbt_ffi_load8_u(iter_base + 20) {
                 0 =>
                   Datebound::Included(@types.Date::{
                     year: mbt_ffi_load32(iter_base + 24),
@@ -4904,85 +5249,85 @@ pub fn DbConnection::query(
               }
 
               DbValue::Daterange(Daterange::{
-                start: lifted158,
-                end: lifted159,
+                start: lifted165,
+                end: lifted166,
               })
             }
             34 => DbValue::Money(mbt_ffi_load64(iter_base + 8))
             35 =>
               DbValue::Oid(mbt_ffi_load32(iter_base + 8).reinterpret_as_uint())
             36 => {
-              let result160 = mbt_ffi_ptr2str(
+              let result167 = mbt_ffi_ptr2str(
                 mbt_ffi_load32(iter_base + 8),
                 mbt_ffi_load32(iter_base + 12),
               )
 
-              let result161 = mbt_ffi_ptr2str(
+              let result168 = mbt_ffi_ptr2str(
                 mbt_ffi_load32(iter_base + 16),
                 mbt_ffi_load32(iter_base + 20),
               )
 
               DbValue::Enumeration(Enumeration::{
-                name: result160,
-                value: result161,
+                name: result167,
+                value: result168,
               })
             }
             37 => {
-              let result162 = mbt_ffi_ptr2str(
+              let result169 = mbt_ffi_ptr2str(
                 mbt_ffi_load32(iter_base + 8),
                 mbt_ffi_load32(iter_base + 12),
               )
 
-              let array163 : Array[LazyDbValue] = []
-              for index164 = 0
-                  index164 < mbt_ffi_load32(iter_base + 20)
-                  index164 = index164 + 1 {
-                let iter_base = mbt_ffi_load32(iter_base + 16) + index164 * 4
+              let array170 : Array[LazyDbValue] = []
+              for index171 = 0
+                  index171 < mbt_ffi_load32(iter_base + 20)
+                  index171 = index171 + 1 {
+                let iter_base = mbt_ffi_load32(iter_base + 16) + index171 * 4
 
-                array163.push(
+                array170.push(
                   LazyDbValue::LazyDbValue(mbt_ffi_load32(iter_base + 0)),
                 )
               }
               mbt_ffi_free(mbt_ffi_load32(iter_base + 16))
 
               DbValue::Composite(Composite::{
-                name: result162,
-                values: array163,
+                name: result169,
+                values: array170,
               })
             }
             38 => {
-              let result165 = mbt_ffi_ptr2str(
+              let result172 = mbt_ffi_ptr2str(
                 mbt_ffi_load32(iter_base + 8),
                 mbt_ffi_load32(iter_base + 12),
               )
 
               DbValue::Domain(Domain::{
-                name: result165,
+                name: result172,
                 value: LazyDbValue::LazyDbValue(mbt_ffi_load32(iter_base + 16)),
               })
             }
             39 => {
-              let array166 : Array[LazyDbValue] = []
-              for index167 = 0
-                  index167 < mbt_ffi_load32(iter_base + 12)
-                  index167 = index167 + 1 {
-                let iter_base = mbt_ffi_load32(iter_base + 8) + index167 * 4
+              let array173 : Array[LazyDbValue] = []
+              for index174 = 0
+                  index174 < mbt_ffi_load32(iter_base + 12)
+                  index174 = index174 + 1 {
+                let iter_base = mbt_ffi_load32(iter_base + 8) + index174 * 4
 
-                array166.push(
+                array173.push(
                   LazyDbValue::LazyDbValue(mbt_ffi_load32(iter_base + 0)),
                 )
               }
               mbt_ffi_free(mbt_ffi_load32(iter_base + 8))
 
-              DbValue::Array(array166)
+              DbValue::Array(array173)
             }
             40 => {
-              let result168 = mbt_ffi_ptr2str(
+              let result175 = mbt_ffi_ptr2str(
                 mbt_ffi_load32(iter_base + 8),
                 mbt_ffi_load32(iter_base + 12),
               )
 
-              let lifted169 = match mbt_ffi_load8_u(iter_base + 16) {
+              let lifted176 = match mbt_ffi_load8_u(iter_base + 16) {
                 0 =>
                   ValueBound::Included(
                     LazyDbValue::LazyDbValue(mbt_ffi_load32(iter_base + 20)),
@@ -4995,7 +5340,7 @@ pub fn DbConnection::query(
                 _ => panic()
               }
 
-              let lifted170 = match mbt_ffi_load8_u(iter_base + 24) {
+              let lifted177 = match mbt_ffi_load8_u(iter_base + 24) {
                 0 =>
                   ValueBound::Included(
                     LazyDbValue::LazyDbValue(mbt_ffi_load32(iter_base + 28)),
@@ -5009,76 +5354,117 @@ pub fn DbConnection::query(
               }
 
               DbValue::Range(Range::{
-                name: result168,
-                value: ValuesRange::{ start: lifted169, end: lifted170, },
+                name: result175,
+                value: ValuesRange::{ start: lifted176, end: lifted177, },
               })
             }
             41 => DbValue::Null
+            42 => {
+              let result178 = mbt_ffi_ptr2float_array(
+                mbt_ffi_load32(iter_base + 8),
+                mbt_ffi_load32(iter_base + 12),
+              )
+
+              DbValue::Vector(result178)
+            }
+            43 => {
+              let result179 = mbt_ffi_ptr2float_array(
+                mbt_ffi_load32(iter_base + 8),
+                mbt_ffi_load32(iter_base + 12),
+              )
+
+              DbValue::Halfvec(result179)
+            }
+            44 => {
+              let result180 = mbt_ffi_ptr2int_array(
+                mbt_ffi_load32(iter_base + 12),
+                mbt_ffi_load32(iter_base + 16),
+              )
+
+              let result181 = mbt_ffi_ptr2float_array(
+                mbt_ffi_load32(iter_base + 20),
+                mbt_ffi_load32(iter_base + 24),
+              )
+
+              DbValue::Sparsevec(SparseVec::{
+                dim: mbt_ffi_load32(iter_base + 8),
+                indices: result180,
+                values: result181,
+              })
+            }
             _ => panic()
           }
 
-          array172.push(lifted171)
+          array183.push(lifted182)
         }
         mbt_ffi_free(mbt_ffi_load32(iter_base + 0))
 
-        array174.push(DbRow::{ values: array172, })
+        array185.push(DbRow::{ values: array183, })
       }
       mbt_ffi_free(mbt_ffi_load32(return_area + 12))
 
-      Result::Ok(DbResult::{ columns: array127, rows: array174, })
+      Result::Ok(DbResult::{ columns: array134, rows: array185, })
     }
     1 => {
-      let lifted181 = match mbt_ffi_load8_u(return_area + 4) {
+      let lifted193 = match mbt_ffi_load8_u(return_area + 4) {
         0 => {
-          let result176 = mbt_ffi_ptr2str(
+          let result187 = mbt_ffi_ptr2str(
             mbt_ffi_load32(return_area + 8),
             mbt_ffi_load32(return_area + 12),
           )
 
-          Error_::ConnectionFailure(result176)
+          Error_::ConnectionFailure(result187)
         }
         1 => {
-          let result177 = mbt_ffi_ptr2str(
+          let result188 = mbt_ffi_ptr2str(
             mbt_ffi_load32(return_area + 8),
             mbt_ffi_load32(return_area + 12),
           )
 
-          Error_::QueryParameterFailure(result177)
+          Error_::QueryParameterFailure(result188)
         }
         2 => {
-          let result178 = mbt_ffi_ptr2str(
+          let result189 = mbt_ffi_ptr2str(
             mbt_ffi_load32(return_area + 8),
             mbt_ffi_load32(return_area + 12),
           )
 
-          Error_::QueryExecutionFailure(result178)
+          Error_::QueryExecutionFailure(result189)
         }
         3 => {
-          let result179 = mbt_ffi_ptr2str(
+          let result190 = mbt_ffi_ptr2str(
             mbt_ffi_load32(return_area + 8),
             mbt_ffi_load32(return_area + 12),
           )
 
-          Error_::QueryResponseFailure(result179)
+          Error_::QueryResponseFailure(result190)
         }
         4 => {
-          let result180 = mbt_ffi_ptr2str(
+          let result191 = mbt_ffi_ptr2str(
             mbt_ffi_load32(return_area + 8),
             mbt_ffi_load32(return_area + 12),
           )
 
-          Error_::Other(result180)
+          Error_::Other(result191)
+        }
+        5 => {
+          let result192 = mbt_ffi_ptr2str(
+            mbt_ffi_load32(return_area + 8),
+            mbt_ffi_load32(return_area + 12),
+          )
+
+          Error_::ResourceLost(result192)
         }
         _ => panic()
       }
 
-      Result::Err(lifted181)
+      Result::Err(lifted193)
     }
     _ => panic()
   }
-  let ret = lifted182
+  let ret = lifted194
   mbt_ffi_free(ptr)
-  mbt_ffi_free(address118)
+  mbt_ffi_free(address125)
   mbt_ffi_free(return_area)
 
   cleanup_list.each(mbt_ffi_free)
@@ -5097,10 +5483,10 @@ pub fn DbConnection::query_stream(
 
   let ptr = mbt_ffi_str2ptr(statement)
 
-  let address118 = mbt_ffi_malloc(params.length() * 56)
-  for index119 = 0; index119 < params.length(); index119 = index119 + 1 {
-    let iter_elem : DbValue = params[index119]
-    let iter_base = address118 + index119 * 56
+  let address125 = mbt_ffi_malloc(params.length() * 56)
+  for index126 = 0; index126 < params.length(); index126 = index126 + 1 {
+    let iter_elem : DbValue = params[index126]
+    let iter_base = address125 + index126 * 56
 
     match iter_elem {
       Character(payload) => {
@@ -5998,6 +6384,46 @@ pub fn DbConnection::query_stream(
 
         ()
       }
+      Vector(payload118) => {
+        mbt_ffi_store8(iter_base + 0, 42)
+
+        let ptr119 = mbt_ffi_float_array2ptr(payload118)
+
+        mbt_ffi_store32(iter_base + 12, payload118.length())
+        mbt_ffi_store32(iter_base + 8, ptr119)
+        cleanup_list.push(ptr119)
+
+        ()
+      }
+      Halfvec(payload120) => {
+        mbt_ffi_store8(iter_base + 0, 43)
+
+        let ptr121 = mbt_ffi_float_array2ptr(payload120)
+
+        mbt_ffi_store32(iter_base + 12, payload120.length())
+        mbt_ffi_store32(iter_base + 8, ptr121)
+        cleanup_list.push(ptr121)
+
+        ()
+      }
+      Sparsevec(payload122) => {
+        mbt_ffi_store8(iter_base + 0, 44)
+        mbt_ffi_store32(iter_base + 8, payload122.dim)
+
+        let ptr123 = mbt_ffi_int_array2ptr(payload122.indices)
+
+        mbt_ffi_store32(iter_base + 16, payload122.indices.length())
+        mbt_ffi_store32(iter_base + 12, ptr123)
+
+        let ptr124 = mbt_ffi_float_array2ptr(payload122.values)
+
+        mbt_ffi_store32(iter_base + 24, payload122.values.length())
+        mbt_ffi_store32(iter_base + 20, ptr124)
+        cleanup_list.push(ptr123)
+        cleanup_list.push(ptr124)
+
+        ()
+      }
     }
   }
   let return_area = mbt_ffi_malloc(16)
@@ -6005,12 +6431,12 @@ pub fn DbConnection::query_stream(
     handle,
     ptr,
     statement.length(),
-    address118,
+    address125,
     params.length(),
     return_area,
   )
 
-  let lifted124 = match mbt_ffi_load8_u(return_area + 0) {
+  let lifted132 = match mbt_ffi_load8_u(return_area + 0) {
     0 =>
       Result::Ok(
         DbResultStream::DbResultStream(mbt_ffi_load32(return_area + 4)),
@@ -6026,36 +6452,44 @@ pub fn DbConnection::query_stream(
           Error_::ConnectionFailure(result)
         }
         1 => {
-          let result120 = mbt_ffi_ptr2str(
+          let result127 = mbt_ffi_ptr2str(
             mbt_ffi_load32(return_area + 8),
             mbt_ffi_load32(return_area + 12),
           )
 
-          Error_::QueryParameterFailure(result120)
+          Error_::QueryParameterFailure(result127)
         }
         2 => {
-          let result121 = mbt_ffi_ptr2str(
+          let result128 = mbt_ffi_ptr2str(
             mbt_ffi_load32(return_area + 8),
             mbt_ffi_load32(return_area + 12),
           )
 
-          Error_::QueryExecutionFailure(result121)
+          Error_::QueryExecutionFailure(result128)
         }
         3 => {
-          let result122 = mbt_ffi_ptr2str(
+          let result129 = mbt_ffi_ptr2str(
             mbt_ffi_load32(return_area + 8),
             mbt_ffi_load32(return_area + 12),
           )
 
-          Error_::QueryResponseFailure(result122)
+          Error_::QueryResponseFailure(result129)
         }
         4 => {
-          let result123 = mbt_ffi_ptr2str(
+          let result130 = mbt_ffi_ptr2str(
             mbt_ffi_load32(return_area + 8),
             mbt_ffi_load32(return_area + 12),
           )
 
-          Error_::Other(result123)
+          Error_::Other(result130)
+        }
+        5 => {
+          let result131 = mbt_ffi_ptr2str(
+            mbt_ffi_load32(return_area + 8),
+            mbt_ffi_load32(return_area + 12),
+          )
+
+          Error_::ResourceLost(result131)
         }
         _ => panic()
       }
@@ -6064,9 +6498,9 @@ pub fn DbConnection::query_stream(
     }
     _ => panic()
   }
-  let ret = lifted124
+  let ret = lifted132
   mbt_ffi_free(ptr)
-  mbt_ffi_free(address118)
+  mbt_ffi_free(address125)
   mbt_ffi_free(return_area)
 
   cleanup_list.each(mbt_ffi_free)
@@ -6085,10 +6519,10 @@ pub fn DbConnection::execute(
 
   let ptr = mbt_ffi_str2ptr(statement)
 
-  let address118 = mbt_ffi_malloc(params.length() * 56)
-  for index119 = 0; index119 < params.length(); index119 = index119 + 1 {
-    let iter_elem : DbValue = params[index119]
-    let iter_base = address118 + index119 * 56
+  let address125 = mbt_ffi_malloc(params.length() * 56)
+  for index126 = 0; index126 < params.length(); index126 = index126 + 1 {
+    let iter_elem : DbValue = params[index126]
+    let iter_base = address125 + index126 * 56
 
     match iter_elem {
       Character(payload) => {
@@ -6986,6 +7420,46 @@ pub fn DbConnection::execute(
 
         ()
       }
+      Vector(payload118) => {
+        mbt_ffi_store8(iter_base + 0, 42)
+
+        let ptr119 = mbt_ffi_float_array2ptr(payload118)
+
+        mbt_ffi_store32(iter_base + 12, payload118.length())
+        mbt_ffi_store32(iter_base + 8, ptr119)
+        cleanup_list.push(ptr119)
+
+        ()
+      }
+      Halfvec(payload120) => {
+        mbt_ffi_store8(iter_base + 0, 43)
+
+        let ptr121 = mbt_ffi_float_array2ptr(payload120)
+
+        mbt_ffi_store32(iter_base + 12, payload120.length())
+        mbt_ffi_store32(iter_base + 8, ptr121)
+        cleanup_list.push(ptr121)
+
+        ()
+      }
+      Sparsevec(payload122) => {
+        mbt_ffi_store8(iter_base + 0, 44)
+        mbt_ffi_store32(iter_base + 8, payload122.dim)
+
+        let ptr123 = mbt_ffi_int_array2ptr(payload122.indices)
+
+        mbt_ffi_store32(iter_base + 16, payload122.indices.length())
+        mbt_ffi_store32(iter_base + 12, ptr123)
+
+        let ptr124 = mbt_ffi_float_array2ptr(payload122.values)
+
+        mbt_ffi_store32(iter_base + 24, payload122.values.length())
+        mbt_ffi_store32(iter_base + 20, ptr124)
+        cleanup_list.push(ptr123)
+        cleanup_list.push(ptr124)
+
+        ()
+      }
     }
   }
   let return_area = mbt_ffi_malloc(24)
@@ -6993,12 +7467,12 @@ pub fn DbConnection::execute(
     handle,
     ptr,
     statement.length(),
-    address118,
+    address125,
     params.length(),
     return_area,
   )
 
-  let lifted124 = match mbt_ffi_load8_u(return_area + 0) {
+  let lifted132 = match mbt_ffi_load8_u(return_area + 0) {
     0 => Result::Ok(mbt_ffi_load64(return_area + 8).reinterpret_as_uint64())
     1 => {
       let lifted = match mbt_ffi_load8_u(return_area + 8) {
@@ -7011,36 +7485,44 @@ pub fn DbConnection::execute(
           Error_::ConnectionFailure(result)
         }
         1 => {
-          let result120 = mbt_ffi_ptr2str(
+          let result127 = mbt_ffi_ptr2str(
             mbt_ffi_load32(return_area + 12),
             mbt_ffi_load32(return_area + 16),
           )
 
-          Error_::QueryParameterFailure(result120)
+          Error_::QueryParameterFailure(result127)
         }
         2 => {
-          let result121 = mbt_ffi_ptr2str(
+          let result128 = mbt_ffi_ptr2str(
             mbt_ffi_load32(return_area + 12),
             mbt_ffi_load32(return_area + 16),
           )
 
-          Error_::QueryExecutionFailure(result121)
+          Error_::QueryExecutionFailure(result128)
         }
         3 => {
-          let result122 = mbt_ffi_ptr2str(
+          let result129 = mbt_ffi_ptr2str(
             mbt_ffi_load32(return_area + 12),
             mbt_ffi_load32(return_area + 16),
           )
 
-          Error_::QueryResponseFailure(result122)
+          Error_::QueryResponseFailure(result129)
         }
         4 => {
-          let result123 = mbt_ffi_ptr2str(
+          let result130 = mbt_ffi_ptr2str(
             mbt_ffi_load32(return_area + 12),
             mbt_ffi_load32(return_area + 16),
           )
 
-          Error_::Other(result123)
+          Error_::Other(result130)
+        }
+        5 => {
+          let result131 = mbt_ffi_ptr2str(
+            mbt_ffi_load32(return_area + 12),
+            mbt_ffi_load32(return_area + 16),
+          )
+
+          Error_::ResourceLost(result131)
         }
         _ => panic()
       }
@@ -7049,9 +7531,9 @@ pub fn DbConnection::execute(
     }
     _ => panic()
   }
-  let ret = lifted124
+  let ret = lifted132
   mbt_ffi_free(ptr)
-  mbt_ffi_free(address118)
+  mbt_ffi_free(address125)
   mbt_ffi_free(return_area)
 
   cleanup_list.each(mbt_ffi_free)
@@ -7066,7 +7548,7 @@ pub fn DbConnection::begin_transaction(
   let return_area = mbt_ffi_malloc(16)
   wasmImportMethodDbConnectionBeginTransaction(handle, return_area)
 
-  let lifted4 = match mbt_ffi_load8_u(return_area + 0) {
+  let lifted5 = match mbt_ffi_load8_u(return_area + 0) {
     0 =>
       Result::Ok(DbTransaction::DbTransaction(mbt_ffi_load32(return_area + 4)))
     1 => {
@@ -7111,6 +7593,14 @@ pub fn DbConnection::begin_transaction(
 
           Error_::Other(result3)
         }
+        5 => {
+          let result4 = mbt_ffi_ptr2str(
+            mbt_ffi_load32(return_area + 8),
+            mbt_ffi_load32(return_area + 12),
+          )
+
+          Error_::ResourceLost(result4)
+        }
         _ => panic()
       }
 
@@ -7118,7 +7608,7 @@ pub fn DbConnection::begin_transaction(
     }
     _ => panic()
   }
-  let ret = lifted4
+  let ret = lifted5
   mbt_ffi_free(return_area)
   return ret
 }
@@ -7135,10 +7625,10 @@ pub fn DbTransaction::query(
 
   let ptr = mbt_ffi_str2ptr(statement)
 
-  let address118 = mbt_ffi_malloc(params.length() * 56)
-  for index119 = 0; index119 < params.length(); index119 = index119 + 1 {
-    let iter_elem : DbValue = params[index119]
-    let iter_base = address118 + index119 * 56
+  let address125 = mbt_ffi_malloc(params.length() * 56)
+  for index126 = 0; index126 < params.length(); index126 = index126 + 1 {
+    let iter_elem : DbValue = params[index126]
+    let iter_base = address125 + index126 * 56
 
     match iter_elem {
       Character(payload) => {
@@ -8036,6 +8526,46 @@ pub fn DbTransaction::query(
 
         ()
       }
+      Vector(payload118) => {
+        mbt_ffi_store8(iter_base + 0, 42)
+
+        let ptr119 = mbt_ffi_float_array2ptr(payload118)
+
+        mbt_ffi_store32(iter_base + 12, payload118.length())
+        mbt_ffi_store32(iter_base + 8, ptr119)
+        cleanup_list.push(ptr119)
+
+        ()
+      }
+      Halfvec(payload120) => {
+        mbt_ffi_store8(iter_base + 0, 43)
+
+        let ptr121 = mbt_ffi_float_array2ptr(payload120)
+
+        mbt_ffi_store32(iter_base + 12, payload120.length())
+        mbt_ffi_store32(iter_base + 8, ptr121)
+        cleanup_list.push(ptr121)
+
+        ()
+      }
+      Sparsevec(payload122) => {
+        mbt_ffi_store8(iter_base + 0, 44)
+        mbt_ffi_store32(iter_base + 8, payload122.dim)
+
+        let ptr123 = mbt_ffi_int_array2ptr(payload122.indices)
+
+        mbt_ffi_store32(iter_base + 16, payload122.indices.length())
+        mbt_ffi_store32(iter_base + 12, ptr123)
+
+        let ptr124 = mbt_ffi_float_array2ptr(payload122.values)
+
+        mbt_ffi_store32(iter_base + 24, payload122.values.length())
+        mbt_ffi_store32(iter_base + 20, ptr124)
+        cleanup_list.push(ptr123)
+        cleanup_list.push(ptr124)
+
+        ()
+      }
     }
   }
   let return_area = mbt_ffi_malloc(20)
@@ -8043,18 +8573,18 @@ pub fn DbTransaction::query(
     handle,
     ptr,
     statement.length(),
-    address118,
+    address125,
     params.length(),
     return_area,
   )
 
-  let lifted182 = match mbt_ffi_load8_u(return_area + 0) {
+  let lifted194 = match mbt_ffi_load8_u(return_area + 0) {
     0 => {
-      let array127 : Array[DbColumn] = []
-      for index128 = 0
-          index128 < mbt_ffi_load32(return_area + 8)
-          index128 = index128 + 1 {
-        let iter_base = mbt_ffi_load32(return_area + 4) + index128 * 48
+      let array134 : Array[DbColumn] = []
+      for index135 = 0
+          index135 < mbt_ffi_load32(return_area + 8)
+          index135 = index135 + 1 {
+        let iter_base = mbt_ffi_load32(return_area + 4) + index135 * 48
 
         let result = mbt_ffi_ptr2str(
           mbt_ffi_load32(iter_base + 8),
@@ -8099,33 +8629,33 @@ pub fn DbTransaction::query(
           34 => DbColumnType::Money
           35 => DbColumnType::Oid
           36 => {
-            let result120 = mbt_ffi_ptr2str(
+            let result127 = mbt_ffi_ptr2str(
               mbt_ffi_load32(iter_base + 20),
               mbt_ffi_load32(iter_base + 24),
             )
 
-            DbColumnType::Enumeration(EnumerationType::{ name: result120, })
+            DbColumnType::Enumeration(EnumerationType::{ name: result127, })
           }
           37 => {
-            let result121 = mbt_ffi_ptr2str(
+            let result128 = mbt_ffi_ptr2str(
               mbt_ffi_load32(iter_base + 20),
               mbt_ffi_load32(iter_base + 24),
             )
 
             let array : Array[(String, LazyDbColumnType)] = []
-            for index123 = 0
-                index123 < mbt_ffi_load32(iter_base + 32)
-                index123 = index123 + 1 {
-              let iter_base = mbt_ffi_load32(iter_base + 28) + index123 * 12
+            for index130 = 0
+                index130 < mbt_ffi_load32(iter_base + 32)
+                index130 = index130 + 1 {
+              let iter_base = mbt_ffi_load32(iter_base + 28) + index130 * 12
 
-              let result122 = mbt_ffi_ptr2str(
+              let result129 = mbt_ffi_ptr2str(
                 mbt_ffi_load32(iter_base + 0),
                 mbt_ffi_load32(iter_base + 4),
               )
 
               array.push(
                 (
-                  result122,
+                  result129,
                   LazyDbColumnType::LazyDbColumnType(
                     mbt_ffi_load32(iter_base + 8),
                   ),
@@ -8135,18 +8665,18 @@ pub fn DbTransaction::query(
             mbt_ffi_free(mbt_ffi_load32(iter_base + 28))
 
             DbColumnType::Composite(CompositeType::{
-              name: result121,
+              name: result128,
               attributes: array,
             })
           }
           38 => {
-            let result124 = mbt_ffi_ptr2str(
+            let result131 = mbt_ffi_ptr2str(
               mbt_ffi_load32(iter_base + 20),
               mbt_ffi_load32(iter_base + 24),
             )
 
             DbColumnType::Domain(DomainType::{
-              name: result124,
+              name: result131,
               base_type: LazyDbColumnType::LazyDbColumnType(
                 mbt_ffi_load32(iter_base + 28),
               ),
@@ -8157,48 +8687,51 @@ pub fn DbTransaction::query(
               LazyDbColumnType::LazyDbColumnType(mbt_ffi_load32(iter_base + 20)),
             )
           40 => {
-            let result125 = mbt_ffi_ptr2str(
+            let result132 = mbt_ffi_ptr2str(
               mbt_ffi_load32(iter_base + 20),
               mbt_ffi_load32(iter_base + 24),
             )
 
             DbColumnType::Range(RangeType::{
-              name: result125,
+              name: result132,
               base_type: LazyDbColumnType::LazyDbColumnType(
                 mbt_ffi_load32(iter_base + 28),
               ),
             })
           }
+          41 => DbColumnType::Vector
+          42 => DbColumnType::Halfvec
+          43 => DbColumnType::Sparsevec
           _ => panic()
         }
 
-        let result126 = mbt_ffi_ptr2str(
+        let result133 = mbt_ffi_ptr2str(
           mbt_ffi_load32(iter_base + 36),
           mbt_ffi_load32(iter_base + 40),
         )
 
-        array127.push(DbColumn::{
+        array134.push(DbColumn::{
           ordinal: mbt_ffi_load64(iter_base + 0).reinterpret_as_uint64(),
           name: result,
           db_type: lifted,
-          db_type_name: result126,
+          db_type_name: result133,
         })
       }
       mbt_ffi_free(mbt_ffi_load32(return_area + 4))
 
-      let array174 : Array[DbRow] = []
-      for index175 = 0
-          index175 < mbt_ffi_load32(return_area + 16)
-          index175 = index175 + 1 {
-        let iter_base = mbt_ffi_load32(return_area + 12) + index175 * 8
+      let array185 : Array[DbRow] = []
+      for index186 = 0
+          index186 < mbt_ffi_load32(return_area + 16)
+          index186 = index186 + 1 {
+        let iter_base = mbt_ffi_load32(return_area + 12) + index186 * 8
 
-        let array172 : Array[DbValue] = []
-        for index173 = 0
-            index173 < mbt_ffi_load32(iter_base + 4)
-            index173 = index173 + 1 {
-          let iter_base = mbt_ffi_load32(iter_base + 0) + index173 * 56
+        let array183 : Array[DbValue] = []
+        for index184 = 0
+            index184 < mbt_ffi_load32(iter_base + 4)
+            index184 = index184 + 1 {
+          let iter_base = mbt_ffi_load32(iter_base + 0) + index184 * 56
 
-          let lifted171 = match mbt_ffi_load8_u(iter_base + 0) {
+          let lifted182 = match mbt_ffi_load8_u(iter_base + 0) {
             0 => DbValue::Character(mbt_ffi_load8(iter_base + 8) - 0x100)
             1 => DbValue::Int2(mbt_ffi_load16(iter_base + 8) - 0x10000)
             2 => DbValue::Int4(mbt_ffi_load32(iter_base + 8))
@@ -8206,37 +8739,37 @@ pub fn DbTransaction::query(
             4 => DbValue::Float4(mbt_ffi_loadf32(iter_base + 8))
             5 => DbValue::Float8(mbt_ffi_loadf64(iter_base + 8))
             6 => {
-              let result129 = mbt_ffi_ptr2str(
+              let result136 = mbt_ffi_ptr2str(
                 mbt_ffi_load32(iter_base + 8),
                 mbt_ffi_load32(iter_base + 12),
               )
 
-              DbValue::Numeric(result129)
+              DbValue::Numeric(result136)
             }
             7 => DbValue::Boolean(mbt_ffi_load8_u(iter_base + 8) != 0)
             8 => {
-              let result130 = mbt_ffi_ptr2str(
+              let result137 = mbt_ffi_ptr2str(
                 mbt_ffi_load32(iter_base + 8),
                 mbt_ffi_load32(iter_base + 12),
               )
 
-              DbValue::Text(result130)
+              DbValue::Text(result137)
             }
             9 => {
-              let result131 = mbt_ffi_ptr2str(
+              let result138 = mbt_ffi_ptr2str(
                 mbt_ffi_load32(iter_base + 8),
                 mbt_ffi_load32(iter_base + 12),
               )
 
-              DbValue::Varchar(result131)
+              DbValue::Varchar(result138)
             }
             10 => {
-              let result132 = mbt_ffi_ptr2str(
+              let result139 = mbt_ffi_ptr2str(
                 mbt_ffi_load32(iter_base + 8),
                 mbt_ffi_load32(iter_base + 12),
               )
 
-              DbValue::Bpchar(result132)
+              DbValue::Bpchar(result139)
             }
             11 =>
               DbValue::Timestamp(@types.Timestamp::{
@@ -8299,44 +8832,44 @@ pub fn DbTransaction::query(
                 microseconds: mbt_ffi_load64(iter_base + 16),
               })
             17 => {
-              let result133 = mbt_ffi_ptr2bytes(
+              let result140 = mbt_ffi_ptr2bytes(
                 mbt_ffi_load32(iter_base + 8),
                 mbt_ffi_load32(iter_base + 12),
               )
 
-              DbValue::Bytea(result133)
+              DbValue::Bytea(result140)
             }
             18 => {
-              let result134 = mbt_ffi_ptr2str(
+              let result141 = mbt_ffi_ptr2str(
                 mbt_ffi_load32(iter_base + 8),
                 mbt_ffi_load32(iter_base + 12),
               )
 
-              DbValue::Json(result134)
+              DbValue::Json(result141)
             }
             19 => {
-              let result135 = mbt_ffi_ptr2str(
+              let result142 = mbt_ffi_ptr2str(
                 mbt_ffi_load32(iter_base + 8),
                 mbt_ffi_load32(iter_base + 12),
               )
 
-              DbValue::Jsonb(result135)
+              DbValue::Jsonb(result142)
             }
             20 => {
-              let result136 = mbt_ffi_ptr2str(
+              let result143 = mbt_ffi_ptr2str(
                 mbt_ffi_load32(iter_base + 8),
                 mbt_ffi_load32(iter_base + 12),
               )
 
-              DbValue::Jsonpath(result136)
+              DbValue::Jsonpath(result143)
             }
             21 => {
-              let result137 = mbt_ffi_ptr2str(
+              let result144 = mbt_ffi_ptr2str(
                 mbt_ffi_load32(iter_base + 8),
                 mbt_ffi_load32(iter_base + 12),
               )
 
-              DbValue::Xml(result137)
+              DbValue::Xml(result144)
             }
             22 =>
               DbValue::Uuid(@types.Uuid::{
@@ -8344,7 +8877,7 @@ pub fn DbTransaction::query(
                 low_bits: mbt_ffi_load64(iter_base + 16).reinterpret_as_uint64(),
               })
             23 => {
-              let lifted138 = match mbt_ffi_load8_u(iter_base + 8) {
+              let lifted145 = match mbt_ffi_load8_u(iter_base + 8) {
                 0 =>
                   @types.IpAddress::Ipv4(
                     (
@@ -8386,10 +8919,10 @@ pub fn DbTransaction::query(
                 _ => panic()
               }
 
-              DbValue::Inet(lifted138)
+              DbValue::Inet(lifted145)
             }
             24 => {
-              let lifted139 = match mbt_ffi_load8_u(iter_base + 8) {
+              let lifted146 = match mbt_ffi_load8_u(iter_base + 8) {
                 0 =>
                   @types.IpAddress::Ipv4(
                     (
@@ -8431,7 +8964,7 @@ pub fn DbTransaction::query(
                 _ => panic()
               }
 
-              DbValue::Cidr(lifted139)
+              DbValue::Cidr(lifted146)
             }
             25 =>
               DbValue::Macaddr(@types.MacAddress::{
@@ -8445,40 +8978,40 @@ pub fn DbTransaction::query(
                 ),
               })
             26 => {
-              let array140 : Array[Bool] = []
-              for index141 = 0
-                  index141 < mbt_ffi_load32(iter_base + 12)
-                  index141 = index141 + 1 {
-                let iter_base = mbt_ffi_load32(iter_base + 8) + index141 * 1
+              let array147 : Array[Bool] = []
+              for index148 = 0
+                  index148 < mbt_ffi_load32(iter_base + 12)
+                  index148 = index148 + 1 {
+                let iter_base = mbt_ffi_load32(iter_base + 8) + index148 * 1
 
-                array140.push(mbt_ffi_load8_u(iter_base + 0) != 0)
+                array147.push(mbt_ffi_load8_u(iter_base + 0) != 0)
               }
               mbt_ffi_free(mbt_ffi_load32(iter_base + 8))
 
-              DbValue::Bit(array140)
+              DbValue::Bit(array147)
             }
             27 => {
-              let array142 : Array[Bool] = []
-              for index143 = 0
-                  index143 < mbt_ffi_load32(iter_base + 12)
-                  index143 = index143 + 1 {
-                let iter_base = mbt_ffi_load32(iter_base + 8) + index143 * 1
+              let array149 : Array[Bool] = []
+              for index150 = 0
+                  index150 < mbt_ffi_load32(iter_base + 12)
+                  index150 = index150 + 1 {
+                let iter_base = mbt_ffi_load32(iter_base + 8) + index150 * 1
 
-                array142.push(mbt_ffi_load8_u(iter_base + 0) != 0)
+                array149.push(mbt_ffi_load8_u(iter_base + 0) != 0)
               }
               mbt_ffi_free(mbt_ffi_load32(iter_base + 8))
 
-              DbValue::Varbit(array142)
+              DbValue::Varbit(array149)
             }
             28 => {
-              let lifted144 = match mbt_ffi_load8_u(iter_base + 8) {
+              let lifted151 = match mbt_ffi_load8_u(iter_base + 8) {
                 0 => Int4bound::Included(mbt_ffi_load32(iter_base + 12))
                 1 => Int4bound::Excluded(mbt_ffi_load32(iter_base + 12))
                 2 => Int4bound::Unbounded
                 _ => panic()
               }
 
-              let lifted145 = match mbt_ffi_load8_u(iter_base + 16) {
+              let lifted152 = match mbt_ffi_load8_u(iter_base + 16) {
                 0 => Int4bound::Included(mbt_ffi_load32(iter_base + 20))
                 1 => Int4bound::Excluded(mbt_ffi_load32(iter_base + 20))
                 2 => Int4bound::Unbounded
@@ -8486,19 +9019,19 @@ pub fn DbTransaction::query(
               }
 
               DbValue::Int4range(Int4range::{
-                start: lifted144,
-                end: lifted145,
+                start: lifted151,
+                end: lifted152,
               })
             }
             29 => {
-              let lifted146 = match mbt_ffi_load8_u(iter_base + 8) {
+              let lifted153 = match mbt_ffi_load8_u(iter_base + 8) {
                 0 => Int8bound::Included(mbt_ffi_load64(iter_base + 16))
                 1 => Int8bound::Excluded(mbt_ffi_load64(iter_base + 16))
                 2 => Int8bound::Unbounded
                 _ => panic()
               }
 
-              let lifted147 = match mbt_ffi_load8_u(iter_base + 24) {
+              let lifted154 = match mbt_ffi_load8_u(iter_base + 24) {
                 0 => Int8bound::Included(mbt_ffi_load64(iter_base + 32))
                 1 => Int8bound::Excluded(mbt_ffi_load64(iter_base + 32))
                 2 => Int8bound::Unbounded
@@ -8506,57 +9039,57 @@ pub fn DbTransaction::query(
               }
 
               DbValue::Int8range(Int8range::{
-                start: lifted146,
-                end: lifted147,
+                start: lifted153,
+                end: lifted154,
               })
             }
             30 => {
-              let lifted150 = match mbt_ffi_load8_u(iter_base + 8) {
+              let lifted157 = match mbt_ffi_load8_u(iter_base + 8) {
                 0 => {
-                  let result148 = mbt_ffi_ptr2str(
+                  let result155 = mbt_ffi_ptr2str(
                     mbt_ffi_load32(iter_base + 12),
                     mbt_ffi_load32(iter_base + 16),
                   )
 
-                  Numbound::Included(result148)
+                  Numbound::Included(result155)
                 }
                 1 => {
-                  let result149 = mbt_ffi_ptr2str(
+                  let result156 = mbt_ffi_ptr2str(
                     mbt_ffi_load32(iter_base + 12),
                     mbt_ffi_load32(iter_base + 16),
                   )
 
-                  Numbound::Excluded(result149)
+                  Numbound::Excluded(result156)
                 }
                 2 => Numbound::Unbounded
                 _ => panic()
               }
 
-              let lifted153 = match mbt_ffi_load8_u(iter_base + 20) {
+              let lifted160 = match mbt_ffi_load8_u(iter_base + 20) {
                 0 => {
-                  let result151 = mbt_ffi_ptr2str(
+                  let result158 = mbt_ffi_ptr2str(
                     mbt_ffi_load32(iter_base + 24),
                     mbt_ffi_load32(iter_base + 28),
                   )
 
-                  Numbound::Included(result151)
+                  Numbound::Included(result158)
                 }
                 1 => {
-                  let result152 = mbt_ffi_ptr2str(
+                  let result159 = mbt_ffi_ptr2str(
                     mbt_ffi_load32(iter_base + 24),
                     mbt_ffi_load32(iter_base + 28),
                   )
 
-                  Numbound::Excluded(result152)
+                  Numbound::Excluded(result159)
                 }
                 2 => Numbound::Unbounded
                 _ => panic()
               }
 
-              DbValue::Numrange(Numrange::{ start: lifted150, end: lifted153, })
+              DbValue::Numrange(Numrange::{ start: lifted157, end: lifted160, })
             }
             31 => {
-              let lifted154 = match mbt_ffi_load8_u(iter_base + 8) {
+              let lifted161 = match mbt_ffi_load8_u(iter_base + 8) {
                 0 =>
                   Tsbound::Included(@types.Timestamp::{
                     date: @types.Date::{
@@ -8589,7 +9122,7 @@ pub fn DbTransaction::query(
                 _ => panic()
               }
 
-              let lifted155 = match mbt_ffi_load8_u(iter_base + 28) {
+              let lifted162 = match mbt_ffi_load8_u(iter_base + 28) {
                 0 =>
                   Tsbound::Included(@types.Timestamp::{
                     date: @types.Date::{
@@ -8622,10 +9155,10 @@ pub fn DbTransaction::query(
                 _ => panic()
               }
 
-              DbValue::Tsrange(Tsrange::{ start: lifted154, end: lifted155, })
+              DbValue::Tsrange(Tsrange::{ start: lifted161, end: lifted162, })
             }
             32 => {
-              let lifted156 = match mbt_ffi_load8_u(iter_base + 8) {
+              let lifted163 = match mbt_ffi_load8_u(iter_base + 8) {
                 0 =>
                   Tstzbound::Included(@types.Timestamptz::{
                     timestamp: @types.Timestamp::{
@@ -8664,7 +9197,7 @@ pub fn DbTransaction::query(
                 _ => panic()
               }
 
-              let lifted157 = match mbt_ffi_load8_u(iter_base + 32) {
+              let lifted164 = match mbt_ffi_load8_u(iter_base + 32) {
                 0 =>
                   Tstzbound::Included(@types.Timestamptz::{
                     timestamp: @types.Timestamp::{
@@ -8704,12 +9237,12 @@ pub fn DbTransaction::query(
               }
 
               DbValue::Tstzrange(Tstzrange::{
-                start: lifted156,
-                end: lifted157,
+                start: lifted163,
+                end: lifted164,
               })
             }
             33 => {
-              let lifted158 = match mbt_ffi_load8_u(iter_base + 8) {
+              let lifted165 = match mbt_ffi_load8_u(iter_base + 8) {
                 0 =>
                   Datebound::Included(@types.Date::{
                     year: mbt_ffi_load32(iter_base + 12),
@@ -8726,7 +9259,7 @@ pub fn DbTransaction::query(
                 _ => panic()
               }
 
-              let lifted159 = match mbt_ffi_load8_u(iter_base + 20) {
+              let lifted166 = match mbt_ffi_load8_u(iter_base + 20) {
                 0 =>
                   Datebound::Included(@types.Date::{
                     year: mbt_ffi_load32(iter_base + 24),
@@ -8744,85 +9277,85 @@ pub fn DbTransaction::query(
               }
 
               DbValue::Daterange(Daterange::{
-                start: lifted158,
-                end: lifted159,
+                start: lifted165,
+                end: lifted166,
               })
             }
             34 => DbValue::Money(mbt_ffi_load64(iter_base + 8))
             35 =>
               DbValue::Oid(mbt_ffi_load32(iter_base + 8).reinterpret_as_uint())
             36 => {
-              let result160 = mbt_ffi_ptr2str(
+              let result167 = mbt_ffi_ptr2str(
                 mbt_ffi_load32(iter_base + 8),
                 mbt_ffi_load32(iter_base + 12),
               )
 
-              let result161 = mbt_ffi_ptr2str(
+              let result168 = mbt_ffi_ptr2str(
                 mbt_ffi_load32(iter_base + 16),
                 mbt_ffi_load32(iter_base + 20),
               )
 
               DbValue::Enumeration(Enumeration::{
-                name: result160,
-                value: result161,
+                name: result167,
+                value: result168,
               })
             }
             37 => {
-              let result162 = mbt_ffi_ptr2str(
+              let result169 = mbt_ffi_ptr2str(
                 mbt_ffi_load32(iter_base + 8),
                 mbt_ffi_load32(iter_base + 12),
               )
 
-              let array163 : Array[LazyDbValue] = []
-              for index164 = 0
-                  index164 < mbt_ffi_load32(iter_base + 20)
-                  index164 = index164 + 1 {
-                let iter_base = mbt_ffi_load32(iter_base + 16) + index164 * 4
+              let array170 : Array[LazyDbValue] = []
+              for index171 = 0
+                  index171 < mbt_ffi_load32(iter_base + 20)
+                  index171 = index171 + 1 {
+                let iter_base = mbt_ffi_load32(iter_base + 16) + index171 * 4
 
-                array163.push(
+                array170.push(
                   LazyDbValue::LazyDbValue(mbt_ffi_load32(iter_base + 0)),
                 )
               }
               mbt_ffi_free(mbt_ffi_load32(iter_base + 16))
 
               DbValue::Composite(Composite::{
-                name: result162,
-                values: array163,
+                name: result169,
+                values: array170,
               })
             }
             38 => {
-              let result165 = mbt_ffi_ptr2str(
+              let result172 = mbt_ffi_ptr2str(
                 mbt_ffi_load32(iter_base + 8),
                 mbt_ffi_load32(iter_base + 12),
               )
 
               DbValue::Domain(Domain::{
-                name: result165,
+                name: result172,
                 value: LazyDbValue::LazyDbValue(mbt_ffi_load32(iter_base + 16)),
               })
             }
             39 => {
-              let array166 : Array[LazyDbValue] = []
-              for index167 = 0
-                  index167 < mbt_ffi_load32(iter_base + 12)
-                  index167 = index167 + 1 {
-                let iter_base = mbt_ffi_load32(iter_base + 8) + index167 * 4
+              let array173 : Array[LazyDbValue] = []
+              for index174 = 0
+                  index174 < mbt_ffi_load32(iter_base + 12)
+                  index174 = index174 + 1 {
+                let iter_base = mbt_ffi_load32(iter_base + 8) + index174 * 4
 
-                array166.push(
+                array173.push(
                   LazyDbValue::LazyDbValue(mbt_ffi_load32(iter_base + 0)),
                 )
               }
               mbt_ffi_free(mbt_ffi_load32(iter_base + 8))
 
-              DbValue::Array(array166)
+              DbValue::Array(array173)
             }
             40 => {
-              let result168 = mbt_ffi_ptr2str(
+              let result175 = mbt_ffi_ptr2str(
                 mbt_ffi_load32(iter_base + 8),
                 mbt_ffi_load32(iter_base + 12),
               )
 
-              let lifted169 = match mbt_ffi_load8_u(iter_base + 16) {
+              let lifted176 = match mbt_ffi_load8_u(iter_base + 16) {
                 0 =>
                   ValueBound::Included(
                     LazyDbValue::LazyDbValue(mbt_ffi_load32(iter_base + 20)),
@@ -8835,7 +9368,7 @@ pub fn DbTransaction::query(
                 _ => panic()
               }
 
-              let lifted170 = match mbt_ffi_load8_u(iter_base + 24) {
+              let lifted177 = match mbt_ffi_load8_u(iter_base + 24) {
                 0 =>
                   ValueBound::Included(
                     LazyDbValue::LazyDbValue(mbt_ffi_load32(iter_base + 28)),
@@ -8849,76 +9382,117 @@ pub fn DbTransaction::query(
               }
 
               DbValue::Range(Range::{
-                name: result168,
-                value: ValuesRange::{ start: lifted169, end: lifted170, },
+                name: result175,
+                value: ValuesRange::{ start: lifted176, end: lifted177, },
               })
             }
             41 => DbValue::Null
+            42 => {
+              let result178 = mbt_ffi_ptr2float_array(
+                mbt_ffi_load32(iter_base + 8),
+                mbt_ffi_load32(iter_base + 12),
+              )
+
+              DbValue::Vector(result178)
+            }
+            43 => {
+              let result179 = mbt_ffi_ptr2float_array(
+                mbt_ffi_load32(iter_base + 8),
+                mbt_ffi_load32(iter_base + 12),
+              )
+
+              DbValue::Halfvec(result179)
+            }
+            44 => {
+              let result180 = mbt_ffi_ptr2int_array(
+                mbt_ffi_load32(iter_base + 12),
+                mbt_ffi_load32(iter_base + 16),
+              )
+
+              let result181 = mbt_ffi_ptr2float_array(
+                mbt_ffi_load32(iter_base + 20),
+                mbt_ffi_load32(iter_base + 24),
+              )
+
+              DbValue::Sparsevec(SparseVec::{
+                dim: mbt_ffi_load32(iter_base + 8),
+                indices: result180,
+                values: result181,
+              })
+            }
             _ => panic()
           }
 
-          array172.push(lifted171)
+          array183.push(lifted182)
         }
         mbt_ffi_free(mbt_ffi_load32(iter_base + 0))
 
-        array174.push(DbRow::{ values: array172, })
+        array185.push(DbRow::{ values: array183, })
       }
       mbt_ffi_free(mbt_ffi_load32(return_area + 12))
 
-      Result::Ok(DbResult::{ columns: array127, rows: array174, })
+      Result::Ok(DbResult::{ columns: array134, rows: array185, })
     }
     1 => {
-      let lifted181 = match mbt_ffi_load8_u(return_area + 4) {
+      let lifted193 = match mbt_ffi_load8_u(return_area + 4) {
         0 => {
-          let result176 = mbt_ffi_ptr2str(
+          let result187 = mbt_ffi_ptr2str(
             mbt_ffi_load32(return_area + 8),
             mbt_ffi_load32(return_area + 12),
           )
 
-          Error_::ConnectionFailure(result176)
+          Error_::ConnectionFailure(result187)
         }
         1 => {
-          let result177 = mbt_ffi_ptr2str(
+          let result188 = mbt_ffi_ptr2str(
             mbt_ffi_load32(return_area + 8),
             mbt_ffi_load32(return_area + 12),
           )
 
-          Error_::QueryParameterFailure(result177)
+          Error_::QueryParameterFailure(result188)
         }
         2 => {
-          let result178 = mbt_ffi_ptr2str(
+          let result189 = mbt_ffi_ptr2str(
             mbt_ffi_load32(return_area + 8),
             mbt_ffi_load32(return_area + 12),
           )
 
-          Error_::QueryExecutionFailure(result178)
+          Error_::QueryExecutionFailure(result189)
         }
         3 => {
-          let result179 = mbt_ffi_ptr2str(
+          let result190 = mbt_ffi_ptr2str(
             mbt_ffi_load32(return_area + 8),
             mbt_ffi_load32(return_area + 12),
           )
 
-          Error_::QueryResponseFailure(result179)
+          Error_::QueryResponseFailure(result190)
         }
         4 => {
-          let result180 = mbt_ffi_ptr2str(
+          let result191 = mbt_ffi_ptr2str(
             mbt_ffi_load32(return_area + 8),
             mbt_ffi_load32(return_area + 12),
           )
 
-          Error_::Other(result180)
+          Error_::Other(result191)
+        }
+        5 => {
+          let result192 = mbt_ffi_ptr2str(
+            mbt_ffi_load32(return_area + 8),
+            mbt_ffi_load32(return_area + 12),
+          )
+
+          Error_::ResourceLost(result192)
         }
         _ => panic()
       }
 
-      Result::Err(lifted181)
+      Result::Err(lifted193)
     }
     _ => panic()
   }
-  let ret = lifted182
+  let ret = lifted194
   mbt_ffi_free(ptr)
-  mbt_ffi_free(address118)
+  mbt_ffi_free(address125)
   mbt_ffi_free(return_area)
 
   cleanup_list.each(mbt_ffi_free)
@@ -8937,10 +9511,10 @@ pub fn DbTransaction::query_stream(
 
   let ptr = mbt_ffi_str2ptr(statement)
 
-  let address118 = mbt_ffi_malloc(params.length() * 56)
-  for index119 = 0; index119 < params.length(); index119 = index119 + 1 {
-    let iter_elem : DbValue = params[index119]
-    let iter_base = address118 + index119 * 56
+  let address125 = mbt_ffi_malloc(params.length() * 56)
+  for index126 = 0; index126 < params.length(); index126 = index126 + 1 {
+    let iter_elem : DbValue = params[index126]
+    let iter_base = address125 + index126 * 56
 
     match iter_elem {
       Character(payload) => {
@@ -9838,6 +10412,46 @@ pub fn DbTransaction::query_stream(
 
         ()
       }
+      Vector(payload118) => {
+        mbt_ffi_store8(iter_base + 0, 42)
+
+        let ptr119 = mbt_ffi_float_array2ptr(payload118)
+
+        mbt_ffi_store32(iter_base + 12, payload118.length())
+        mbt_ffi_store32(iter_base + 8, ptr119)
+        cleanup_list.push(ptr119)
+
+        ()
+      }
+      Halfvec(payload120) => {
+        mbt_ffi_store8(iter_base + 0, 43)
+
+        let ptr121 = mbt_ffi_float_array2ptr(payload120)
+
+        mbt_ffi_store32(iter_base + 12, payload120.length())
+        mbt_ffi_store32(iter_base + 8, ptr121)
+        cleanup_list.push(ptr121)
+
+        ()
+      }
+      Sparsevec(payload122) => {
+        mbt_ffi_store8(iter_base + 0, 44)
+        mbt_ffi_store32(iter_base + 8, payload122.dim)
+
+        let ptr123 = mbt_ffi_int_array2ptr(payload122.indices)
+
+        mbt_ffi_store32(iter_base + 16, payload122.indices.length())
+        mbt_ffi_store32(iter_base + 12, ptr123)
+
+        let ptr124 = mbt_ffi_float_array2ptr(payload122.values)
+
+        mbt_ffi_store32(iter_base + 24, payload122.values.length())
+        mbt_ffi_store32(iter_base + 20, ptr124)
+        cleanup_list.push(ptr123)
+        cleanup_list.push(ptr124)
+
+        ()
+      }
     }
   }
   let return_area = mbt_ffi_malloc(16)
@@ -9845,12 +10459,12 @@ pub fn DbTransaction::query_stream(
     handle,
     ptr,
     statement.length(),
-    address118,
+    address125,
     params.length(),
     return_area,
   )
 
-  let lifted124 = match mbt_ffi_load8_u(return_area + 0) {
+  let lifted132 = match mbt_ffi_load8_u(return_area + 0) {
     0 =>
       Result::Ok(
         DbResultStream::DbResultStream(mbt_ffi_load32(return_area + 4)),
@@ -9866,36 +10480,44 @@ pub fn DbTransaction::query_stream(
           Error_::ConnectionFailure(result)
         }
         1 => {
-          let result120 = mbt_ffi_ptr2str(
+          let result127 = mbt_ffi_ptr2str(
             mbt_ffi_load32(return_area + 8),
             mbt_ffi_load32(return_area + 12),
           )
 
-          Error_::QueryParameterFailure(result120)
+          Error_::QueryParameterFailure(result127)
         }
         2 => {
-          let result121 = mbt_ffi_ptr2str(
+          let result128 = mbt_ffi_ptr2str(
             mbt_ffi_load32(return_area + 8),
             mbt_ffi_load32(return_area + 12),
           )
 
-          Error_::QueryExecutionFailure(result121)
+          Error_::QueryExecutionFailure(result128)
         }
         3 => {
-          let result122 = mbt_ffi_ptr2str(
+          let result129 = mbt_ffi_ptr2str(
             mbt_ffi_load32(return_area + 8),
             mbt_ffi_load32(return_area + 12),
           )
 
-          Error_::QueryResponseFailure(result122)
+          Error_::QueryResponseFailure(result129)
         }
         4 => {
-          let result123 = mbt_ffi_ptr2str(
+          let result130 = mbt_ffi_ptr2str(
             mbt_ffi_load32(return_area + 8),
             mbt_ffi_load32(return_area + 12),
           )
 
-          Error_::Other(result123)
+          Error_::Other(result130)
+        }
+        5 => {
+          let result131 = mbt_ffi_ptr2str(
+            mbt_ffi_load32(return_area + 8),
+            mbt_ffi_load32(return_area + 12),
+          )
+
+          Error_::ResourceLost(result131)
         }
         _ => panic()
       }
@@ -9904,9 +10526,9 @@ pub fn DbTransaction::query_stream(
     }
     _ => panic()
   }
-  let ret = lifted124
+  let ret = lifted132
   mbt_ffi_free(ptr)
-  mbt_ffi_free(address118)
+  mbt_ffi_free(address125)
   mbt_ffi_free(return_area)
 
   cleanup_list.each(mbt_ffi_free)
@@ -9925,10 +10547,10 @@ pub fn DbTransaction::execute(
 
   let ptr = mbt_ffi_str2ptr(statement)
 
-  let address118 = mbt_ffi_malloc(params.length() * 56)
-  for index119 = 0; index119 < params.length(); index119 = index119 + 1 {
-    let iter_elem : DbValue = params[index119]
-    let iter_base = address118 + index119 * 56
+  let address125 = mbt_ffi_malloc(params.length() * 56)
+  for index126 = 0; index126 < params.length(); index126 = index126 + 1 {
+    let iter_elem : DbValue = params[index126]
+    let iter_base = address125 + index126 * 56
 
     match iter_elem {
       Character(payload) => {
@@ -10826,6 +11448,46 @@ pub fn DbTransaction::execute(
 
         ()
       }
+      Vector(payload118) => {
+        mbt_ffi_store8(iter_base + 0, 42)
+
+        let ptr119 = mbt_ffi_float_array2ptr(payload118)
+
+        mbt_ffi_store32(iter_base + 12, payload118.length())
+        mbt_ffi_store32(iter_base + 8, ptr119)
+        cleanup_list.push(ptr119)
+
+        ()
+      }
+      Halfvec(payload120) => {
+        mbt_ffi_store8(iter_base + 0, 43)
+
+        let ptr121 = mbt_ffi_float_array2ptr(payload120)
+
+        mbt_ffi_store32(iter_base + 12, payload120.length())
+        mbt_ffi_store32(iter_base + 8, ptr121)
+        cleanup_list.push(ptr121)
+
+        ()
+      }
+      Sparsevec(payload122) => {
+        mbt_ffi_store8(iter_base + 0, 44)
+        mbt_ffi_store32(iter_base + 8, payload122.dim)
+
+        let ptr123 = mbt_ffi_int_array2ptr(payload122.indices)
+
+        mbt_ffi_store32(iter_base + 16, payload122.indices.length())
+        mbt_ffi_store32(iter_base + 12, ptr123)
+
+        let ptr124 = mbt_ffi_float_array2ptr(payload122.values)
+
+        mbt_ffi_store32(iter_base + 24, payload122.values.length())
+        mbt_ffi_store32(iter_base + 20, ptr124)
+        cleanup_list.push(ptr123)
+        cleanup_list.push(ptr124)
+
+        ()
+      }
     }
   }
   let return_area = mbt_ffi_malloc(24)
@@ -10833,12 +11495,12 @@ pub fn DbTransaction::execute(
     handle,
     ptr,
     statement.length(),
-    address118,
+    address125,
     params.length(),
     return_area,
   )
 
-  let lifted124 = match mbt_ffi_load8_u(return_area + 0) {
+  let lifted132 = match mbt_ffi_load8_u(return_area + 0) {
     0 => Result::Ok(mbt_ffi_load64(return_area + 8).reinterpret_as_uint64())
     1 => {
       let lifted = match mbt_ffi_load8_u(return_area + 8) {
@@ -10851,36 +11513,44 @@ pub fn DbTransaction::execute(
           Error_::ConnectionFailure(result)
         }
         1 => {
-          let result120 = mbt_ffi_ptr2str(
+          let result127 = mbt_ffi_ptr2str(
             mbt_ffi_load32(return_area + 12),
             mbt_ffi_load32(return_area + 16),
           )
 
-          Error_::QueryParameterFailure(result120)
+          Error_::QueryParameterFailure(result127)
         }
         2 => {
-          let result121 = mbt_ffi_ptr2str(
+          let result128 = mbt_ffi_ptr2str(
             mbt_ffi_load32(return_area + 12),
             mbt_ffi_load32(return_area + 16),
           )
 
-          Error_::QueryExecutionFailure(result121)
+          Error_::QueryExecutionFailure(result128)
         }
         3 => {
-          let result122 = mbt_ffi_ptr2str(
+          let result129 = mbt_ffi_ptr2str(
             mbt_ffi_load32(return_area + 12),
             mbt_ffi_load32(return_area + 16),
           )
 
-          Error_::QueryResponseFailure(result122)
+          Error_::QueryResponseFailure(result129)
         }
         4 => {
-          let result123 = mbt_ffi_ptr2str(
+          let result130 = mbt_ffi_ptr2str(
             mbt_ffi_load32(return_area + 12),
             mbt_ffi_load32(return_area + 16),
           )
 
-          Error_::Other(result123)
+          Error_::Other(result130)
+        }
+        5 => {
+          let result131 = mbt_ffi_ptr2str(
+            mbt_ffi_load32(return_area + 12),
+            mbt_ffi_load32(return_area + 16),
+          )
+
+          Error_::ResourceLost(result131)
         }
         _ => panic()
       }
@@ -10889,9 +11559,9 @@ pub fn DbTransaction::execute(
     }
     _ => panic()
   }
-  let ret = lifted124
+  let ret = lifted132
   mbt_ffi_free(ptr)
-  mbt_ffi_free(address118)
+  mbt_ffi_free(address125)
   mbt_ffi_free(return_area)
 
   cleanup_list.each(mbt_ffi_free)
@@ -10904,7 +11574,7 @@ pub fn DbTransaction::commit(self : DbTransaction) -> Result[Unit, Error_] {
   let return_area = mbt_ffi_malloc(16)
   wasmImportMethodDbTransactionCommit(handle, return_area)
 
-  let lifted4 = match mbt_ffi_load8_u(return_area + 0) {
+  let lifted5 = match mbt_ffi_load8_u(return_area + 0) {
     0 => Result::Ok(())
     1 => {
       let lifted = match mbt_ffi_load8_u(return_area + 4) {
@@ -10948,6 +11618,14 @@ pub fn DbTransaction::commit(self : DbTransaction) -> Result[Unit, Error_] {
 
           Error_::Other(result3)
         }
+        5 => {
+          let result4 = mbt_ffi_ptr2str(
+            mbt_ffi_load32(return_area + 8),
+            mbt_ffi_load32(return_area + 12),
+          )
+
+          Error_::ResourceLost(result4)
+        }
         _ => panic()
       }
 
@@ -10955,7 +11633,7 @@ pub fn DbTransaction::commit(self : DbTransaction) -> Result[Unit, Error_] {
     }
     _ => panic()
   }
-  let ret = lifted4
+  let ret = lifted5
   mbt_ffi_free(return_area)
   return ret
 }
@@ -10966,7 +11644,7 @@ pub fn DbTransaction::rollback(self : DbTransaction) -> Result[Unit, Error_] {
   let return_area = mbt_ffi_malloc(16)
   wasmImportMethodDbTransactionRollback(handle, return_area)
 
-  let lifted4 = match mbt_ffi_load8_u(return_area + 0) {
+  let lifted5 = match mbt_ffi_load8_u(return_area + 0) {
     0 => Result::Ok(())
     1 => {
       let lifted = match mbt_ffi_load8_u(return_area + 4) {
@@ -11010,6 +11688,14 @@ pub fn DbTransaction::rollback(self : DbTransaction) -> Result[Unit, Error_] {
 
           Error_::Other(result3)
         }
+        5 => {
+          let result4 = mbt_ffi_ptr2str(
+            mbt_ffi_load32(return_area + 8),
+            mbt_ffi_load32(return_area + 12),
+          )
+
+          Error_::ResourceLost(result4)
+        }
         _ => panic()
       }
 
@@ -11017,7 +11703,7 @@ pub fn DbTransaction::rollback(self : DbTransaction) -> Result[Unit, Error_] {
     }
     _ => panic()
   }
-  let ret = lifted4
+  let ret = lifted5
   mbt_ffi_free(return_area)
   return ret
 }

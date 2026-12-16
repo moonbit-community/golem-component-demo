@@ -1,0 +1,270 @@
+// Generated file, DON'T EDIT IT
+package "moonbit-community/golem_demo/interface/golem/api/retry"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn get_retry_policies() -> Array[NamedRetryPolicy]
+
+pub fn get_retry_policy_by_name(String) -> NamedRetryPolicy?
+
+pub fn next_retry_delay(RetryPolicy?, FixedArray[Byte], UInt64, String, String, Array[(String, PredicateValue)]) -> Result[RetryDecision, String]
+
+pub fn remove_retry_policy(String) -> Unit
+
+pub fn resolve_retry_policy(String, String, Array[(String, PredicateValue)]) -> Result[RetryPolicy?, String]
+
+pub fn set_retry_policy(NamedRetryPolicy) -> Unit
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct AddDelayConfig {
+  delay : UInt64
+  inner : Int32
+}
+#deprecated
+pub fn AddDelayConfig::equal(Self, Self) -> Bool
+#deprecated
+pub fn AddDelayConfig::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn AddDelayConfig::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ClampConfig {
+  min_delay : UInt64
+  max_delay : UInt64
+  inner : Int32
+}
+#deprecated
+pub fn ClampConfig::equal(Self, Self) -> Bool
+#deprecated
+pub fn ClampConfig::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn ClampConfig::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CountBoxConfig {
+  max_retries : UInt32
+  inner : Int32
+}
+#deprecated
+pub fn CountBoxConfig::equal(Self, Self) -> Bool
+#deprecated
+pub fn CountBoxConfig::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn CountBoxConfig::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ExponentialConfig {
+  base_delay : UInt64
+  factor : Double
+}
+#deprecated
+pub fn ExponentialConfig::equal(Self, Self) -> Bool
+#deprecated
+pub fn ExponentialConfig::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn ExponentialConfig::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct FibonacciConfig {
+  first : UInt64
+  second : UInt64
+}
+#deprecated
+pub fn FibonacciConfig::equal(Self, Self) -> Bool
+#deprecated
+pub fn FibonacciConfig::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn FibonacciConfig::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct FilteredConfig {
+  predicate : RetryPredicate
+  inner : Int32
+}
+#deprecated
+pub fn FilteredConfig::equal(Self, Self) -> Bool
+#deprecated
+pub fn FilteredConfig::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn FilteredConfig::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct JitterConfig {
+  factor : Double
+  inner : Int32
+}
+#deprecated
+pub fn JitterConfig::equal(Self, Self) -> Bool
+#deprecated
+pub fn JitterConfig::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn JitterConfig::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct NamedRetryPolicy {
+  name : String
+  priority : UInt32
+  predicate : RetryPredicate
+  policy : RetryPolicy
+}
+#deprecated
+pub fn NamedRetryPolicy::equal(Self, Self) -> Bool
+#deprecated
+pub fn NamedRetryPolicy::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn NamedRetryPolicy::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum PolicyNode {
+  Periodic(UInt64)
+  Exponential(ExponentialConfig)
+  Fibonacci(FibonacciConfig)
+  Immediate
+  Never
+  CountBox(CountBoxConfig)
+  TimeBox(TimeBoxConfig)
+  ClampDelay(ClampConfig)
+  AddDelay(AddDelayConfig)
+  Jitter(JitterConfig)
+  FilteredOn(FilteredConfig)
+  AndThen((Int32, Int32))
+  PolicyUnion((Int32, Int32))
+  PolicyIntersect((Int32, Int32))
+}
+#deprecated
+pub fn PolicyNode::equal(Self, Self) -> Bool
+#deprecated
+pub fn PolicyNode::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn PolicyNode::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum PredicateNode {
+  PropEq(PropertyComparison)
+  PropNeq(PropertyComparison)
+  PropGt(PropertyComparison)
+  PropGte(PropertyComparison)
+  PropLt(PropertyComparison)
+  PropLte(PropertyComparison)
+  PropExists(String)
+  PropIn(PropertySetCheck)
+  PropMatches(PropertyPattern)
+  PropStartsWith(PropertyPattern)
+  PropContains(PropertyPattern)
+  PredAnd((Int32, Int32))
+  PredOr((Int32, Int32))
+  PredNot(Int32)
+  PredTrue
+  PredFalse
+}
+#deprecated
+pub fn PredicateNode::equal(Self, Self) -> Bool
+#deprecated
+pub fn PredicateNode::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn PredicateNode::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum PredicateValue {
+  Text(String)
+  Integer(Int64)
+  Boolean(Bool)
+}
+#deprecated
+pub fn PredicateValue::equal(Self, Self) -> Bool
+#deprecated
+pub fn PredicateValue::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn PredicateValue::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PropertyComparison {
+  property_name : String
+  value : PredicateValue
+}
+#deprecated
+pub fn PropertyComparison::equal(Self, Self) -> Bool
+#deprecated
+pub fn PropertyComparison::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn PropertyComparison::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PropertyPattern {
+  property_name : String
+  pattern : String
+}
+#deprecated
+pub fn PropertyPattern::equal(Self, Self) -> Bool
+#deprecated
+pub fn PropertyPattern::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn PropertyPattern::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PropertySetCheck {
+  property_name : String
+  values : Array[PredicateValue]
+}
+#deprecated
+pub fn PropertySetCheck::equal(Self, Self) -> Bool
+#deprecated
+pub fn PropertySetCheck::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn PropertySetCheck::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RetryDecision {
+  state : FixedArray[Byte]
+  delay : UInt64?
+}
+#deprecated
+pub fn RetryDecision::equal(Self, Self) -> Bool
+#deprecated
+pub fn RetryDecision::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn RetryDecision::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RetryPolicy {
+  nodes : Array[PolicyNode]
+}
+#deprecated
+pub fn RetryPolicy::equal(Self, Self) -> Bool
+#deprecated
+pub fn RetryPolicy::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn RetryPolicy::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RetryPredicate {
+  nodes : Array[PredicateNode]
+}
+#deprecated
+pub fn RetryPredicate::equal(Self, Self) -> Bool
+#deprecated
+pub fn RetryPredicate::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn RetryPredicate::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TimeBoxConfig {
+  limit : UInt64
+  inner : Int32
+}
+#deprecated
+pub fn TimeBoxConfig::equal(Self, Self) -> Bool
+#deprecated
+pub fn TimeBoxConfig::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn TimeBoxConfig::to_repr(Self) -> @debug.Repr
+
+// Type aliases
+
+// Traits

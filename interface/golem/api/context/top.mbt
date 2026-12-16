@@ -89,50 +89,13 @@ pub extend AttributeChain with Debug::{to_repr}
 pub extend AttributeChain with Eq::{not_equal, equal}
 
 ///|
-/// Starts a new `span` with the given name, as a child of the current invocation context
-pub fn start_span(name : String) -> Span {
-  let ptr = mbt_ffi_str2ptr(name)
-  let result : Int32 = wasmImportStartSpan(ptr, name.length())
-  let ret = Span::Span(result)
-  mbt_ffi_free(ptr)
-  return ret
-}
-
-///|
-/// Gets the current invocation context
-///
-/// The function call captures the current context; if new spans are started, the returned `invocation-context` instance will not
-/// reflect that.
-pub fn current_context() -> InvocationContext {
-  let result : Int32 = wasmImportCurrentContext()
-  let ret = InvocationContext::InvocationContext(result)
-  return ret
-}
-
-///|
-/// Allows or disallows forwarding of trace context headers in outgoing HTTP requests
-///
-/// Returns the previous value of the setting
-pub fn allow_forwarding_trace_context_headers(allow : Bool) -> Bool {
-  let result : Int32 = wasmImportAllowForwardingTraceContextHeaders(
-    if allow {
-      1
-    } else {
-      0
-    },
-  )
-  let ret = result != 0
-  return ret
-}
-
-///|
 /// Gets the starting time of the span
-pub fn Span::started_at(self : Span) -> @wall-clock.Datetime {
+pub fn Span::started_at(self : Span) -> @system-clock.Instant {
   let Span(handle) = self
   let return_area = mbt_ffi_malloc(16)
   wasmImportMethodSpanStartedAt(handle, return_area)
-  let ret = @wall-clock.Datetime::{
-    seconds: mbt_ffi_load64(return_area + 0).reinterpret_as_uint64(),
+  let ret = @system-clock.Instant::{
+    seconds: mbt_ffi_load64(return_area + 0),
     nanoseconds: mbt_ffi_load32(return_area + 8).reinterpret_as_uint(),
   }
   mbt_ffi_free(return_area)
@@ -487,5 +450,42 @@ pub fn InvocationContext::trace_context_headers(
   mbt_ffi_free(mbt_ffi_load32(return_area + 0))
   let ret = array
   mbt_ffi_free(return_area)
+  return ret
+}
+
+///|
+/// Starts a new `span` with the given name, as a child of the current invocation context
+pub fn start_span(name : String) -> Span {
+  let ptr = mbt_ffi_str2ptr(name)
+  let result : Int32 = wasmImportStartSpan(ptr, name.length())
+  let ret = Span::Span(result)
+  mbt_ffi_free(ptr)
+  return ret
+}
+
+///|
+/// Gets the current invocation context
+///
+/// The function call captures the current context; if new spans are started, the returned `invocation-context` instance will not
+/// reflect that.
+pub fn current_context() -> InvocationContext {
+  let result : Int32 = wasmImportCurrentContext()
+  let ret = InvocationContext::InvocationContext(result)
+  return ret
+}
+
+///|
+/// Allows or disallows forwarding of trace context headers in outgoing HTTP requests
+///
+/// Returns the previous value of the setting
+pub fn allow_forwarding_trace_context_headers(allow : Bool) -> Bool {
+  let result : Int32 = wasmImportAllowForwardingTraceContextHeaders(
+    if allow {
+      1
+    } else {
+      0
+    },
+  )
+  let ret = result != 0
   return ret
 }

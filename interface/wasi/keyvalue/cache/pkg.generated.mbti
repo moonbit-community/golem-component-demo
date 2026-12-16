@@ -2,7 +2,6 @@
 package "moonbit-community/golem_demo/interface/wasi/keyvalue/cache"
 
 import {
-  "moonbit-community/golem_demo/interface/wasi/io/poll",
   "moonbit-community/golem_demo/interface/wasi/keyvalue/types",
   "moonbit-community/golem_demo/interface/wasi/keyvalue/wasi-keyvalue-error",
   "moonbitlang/core/debug",
@@ -27,8 +26,7 @@ pub(all) struct FutureExistsResult(Int32)
 pub fn FutureExistsResult::drop(Self) -> Unit
 #deprecated
 pub fn FutureExistsResult::equal(Self, Self) -> Bool
-pub fn FutureExistsResult::future_exists_result_get(Self) -> Result[Bool, @wasi-keyvalue-error.Error_]?
-pub fn FutureExistsResult::listen_to_future_exists_result(Self) -> @poll.Pollable
+pub async fn FutureExistsResult::get(Self) -> Result[Bool, @wasi-keyvalue-error.Error_]
 #deprecated
 pub fn FutureExistsResult::not_equal(Self, Self) -> Bool
 #deprecated
@@ -39,8 +37,7 @@ pub(all) struct FutureGetOrSetResult(Int32)
 pub fn FutureGetOrSetResult::drop(Self) -> Unit
 #deprecated
 pub fn FutureGetOrSetResult::equal(Self, Self) -> Bool
-pub fn FutureGetOrSetResult::future_get_or_set_result_get(Self) -> Result[GetOrSetEntry, @wasi-keyvalue-error.Error_]?
-pub fn FutureGetOrSetResult::listen_to_future_get_or_set_result(Self) -> @poll.Pollable
+pub async fn FutureGetOrSetResult::get(Self) -> Result[GetOrSetEntry, @wasi-keyvalue-error.Error_]
 #deprecated
 pub fn FutureGetOrSetResult::not_equal(Self, Self) -> Bool
 #deprecated
@@ -51,8 +48,7 @@ pub(all) struct FutureGetResult(Int32)
 pub fn FutureGetResult::drop(Self) -> Unit
 #deprecated
 pub fn FutureGetResult::equal(Self, Self) -> Bool
-pub fn FutureGetResult::future_get_result_get(Self) -> Result[@types.IncomingValue?, @wasi-keyvalue-error.Error_]?
-pub fn FutureGetResult::listen_to_future_get_result(Self) -> @poll.Pollable
+pub async fn FutureGetResult::get(Self) -> Result[@types.IncomingValue?, @wasi-keyvalue-error.Error_]
 #deprecated
 pub fn FutureGetResult::not_equal(Self, Self) -> Bool
 #deprecated
@@ -63,8 +59,7 @@ pub(all) struct FutureResult(Int32)
 pub fn FutureResult::drop(Self) -> Unit
 #deprecated
 pub fn FutureResult::equal(Self, Self) -> Bool
-pub fn FutureResult::future_result_get(Self) -> Result[Unit, @wasi-keyvalue-error.Error_]?
-pub fn FutureResult::listen_to_future_result(Self) -> @poll.Pollable
+pub async fn FutureResult::get(Self) -> Result[Unit, @wasi-keyvalue-error.Error_]
 #deprecated
 pub fn FutureResult::not_equal(Self, Self) -> Bool
 #deprecated

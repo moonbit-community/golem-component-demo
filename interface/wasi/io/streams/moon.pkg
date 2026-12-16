@@ -1,6 +1,0 @@
-import {
-  "moonbit-community/golem_demo/interface/wasi/io/error",
-  "moonbit-community/golem_demo/interface/wasi/io/poll",
-}
-
-warnings = "-44"

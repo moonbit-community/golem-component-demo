@@ -3,17 +3,30 @@
 ///|
 /// Initializes the agent of a given type with the given constructor parameters.
 /// If called a second time, it fails.
-declare pub fn initialize(
+///
+/// `input` is a value tree whose root encodes the constructor's parameter
+/// list (one record field per declared `named-field`, in declaration order).
+/// The guest interprets it against its own constructor `input-schema`.
+declare pub async fn initialize(
   agent_type : String,
-  input : @common.DataValue,
+  input : @types.SchemaValueTree,
+  principal : @common.Principal,
+  background_group : @async-core.TaskGroup[Unit],
 ) -> Result[Unit, @common.AgentError]
 
 ///|
-/// Invokes an agent. If create was not called before, it fails
-declare pub fn invoke(
+/// Invokes an agent. If create was not called before, it fails.
+///
+/// `input` is a value tree whose root encodes the method's parameter list.
+/// Streams are represented recursively by `stream-value` nodes. The result
+/// is `none` when the method's `output-schema` is `unit`, and `some(value)`
+/// for a `single` output.
+declare pub async fn invoke(
   method_name : String,
-  input : @common.DataValue,
-) -> Result[@common.DataValue, @common.AgentError]
+  input : @types.SchemaValueTree,
+  principal : @common.Principal,
+  background_group : @async-core.TaskGroup[Unit],
+) -> Result[@types.SchemaValueTree?, @common.AgentError]
 
 ///|
 /// Gets the agent type. If create was not called before, it fails

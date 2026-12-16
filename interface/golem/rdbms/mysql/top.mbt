@@ -8,6 +8,7 @@ pub(all) suberror Error_ {
   QueryExecutionFailure(String)
   QueryResponseFailure(String)
   Other(String)
+  ResourceLost(String)
 }
 
 ///|
@@ -222,332 +223,462 @@ pub fn DbTransaction::drop(self : DbTransaction) -> Unit {
 }
 
 ///|
-pub fn DbResultStream::get_columns(self : DbResultStream) -> Array[DbColumn] {
+pub fn DbResultStream::get_columns(
+  self : DbResultStream,
+) -> Result[Array[DbColumn], Error_] {
   let DbResultStream(handle) = self
-  let return_area = mbt_ffi_malloc(8)
+  let return_area = mbt_ffi_malloc(16)
   wasmImportMethodDbResultStreamGetColumns(handle, return_area)
 
-  let array : Array[DbColumn] = []
-  for index = 0; index < mbt_ffi_load32(return_area + 4); index = index + 1 {
-    let iter_base = mbt_ffi_load32(return_area + 0) + index * 32
+  let lifted8 = match mbt_ffi_load8_u(return_area + 0) {
+    0 => {
+      let array : Array[DbColumn] = []
+      for index = 0; index < mbt_ffi_load32(return_area + 8); index = index + 1 {
+        let iter_base = mbt_ffi_load32(return_area + 4) + index * 32
 
-    let result = mbt_ffi_ptr2str(
-      mbt_ffi_load32(iter_base + 8),
-      mbt_ffi_load32(iter_base + 12),
-    )
+        let result = mbt_ffi_ptr2str(
+          mbt_ffi_load32(iter_base + 8),
+          mbt_ffi_load32(iter_base + 12),
+        )
 
-    let lifted = match mbt_ffi_load8_u(iter_base + 16) {
-      0 => DbColumnType::Boolean
-      1 => DbColumnType::Tinyint
-      2 => DbColumnType::Smallint
-      3 => DbColumnType::Mediumint
-      4 => DbColumnType::Int
-      5 => DbColumnType::Bigint
-      6 => DbColumnType::TinyintUnsigned
-      7 => DbColumnType::SmallintUnsigned
-      8 => DbColumnType::MediumintUnsigned
-      9 => DbColumnType::IntUnsigned
-      10 => DbColumnType::BigintUnsigned
-      11 => DbColumnType::Float
-      12 => DbColumnType::Double
-      13 => DbColumnType::Decimal
-      14 => DbColumnType::Date
-      15 => DbColumnType::Datetime
-      16 => DbColumnType::Timestamp
-      17 => DbColumnType::Time
-      18 => DbColumnType::Year
-      19 => DbColumnType::Fixchar
-      20 => DbColumnType::Varchar
-      21 => DbColumnType::Tinytext
-      22 => DbColumnType::Text
-      23 => DbColumnType::Mediumtext
-      24 => DbColumnType::Longtext
-      25 => DbColumnType::Binary
-      26 => DbColumnType::Varbinary
-      27 => DbColumnType::Tinyblob
-      28 => DbColumnType::Blob
-      29 => DbColumnType::Mediumblob
-      30 => DbColumnType::Longblob
-      31 => DbColumnType::Enumeration
-      32 => DbColumnType::Set
-      33 => DbColumnType::Bit
-      34 => DbColumnType::Json
-      _ => panic()
+        let lifted = match mbt_ffi_load8_u(iter_base + 16) {
+          0 => DbColumnType::Boolean
+          1 => DbColumnType::Tinyint
+          2 => DbColumnType::Smallint
+          3 => DbColumnType::Mediumint
+          4 => DbColumnType::Int
+          5 => DbColumnType::Bigint
+          6 => DbColumnType::TinyintUnsigned
+          7 => DbColumnType::SmallintUnsigned
+          8 => DbColumnType::MediumintUnsigned
+          9 => DbColumnType::IntUnsigned
+          10 => DbColumnType::BigintUnsigned
+          11 => DbColumnType::Float
+          12 => DbColumnType::Double
+          13 => DbColumnType::Decimal
+          14 => DbColumnType::Date
+          15 => DbColumnType::Datetime
+          16 => DbColumnType::Timestamp
+          17 => DbColumnType::Time
+          18 => DbColumnType::Year
+          19 => DbColumnType::Fixchar
+          20 => DbColumnType::Varchar
+          21 => DbColumnType::Tinytext
+          22 => DbColumnType::Text
+          23 => DbColumnType::Mediumtext
+          24 => DbColumnType::Longtext
+          25 => DbColumnType::Binary
+          26 => DbColumnType::Varbinary
+          27 => DbColumnType::Tinyblob
+          28 => DbColumnType::Blob
+          29 => DbColumnType::Mediumblob
+          30 => DbColumnType::Longblob
+          31 => DbColumnType::Enumeration
+          32 => DbColumnType::Set
+          33 => DbColumnType::Bit
+          34 => DbColumnType::Json
+          _ => panic()
+        }
+
+        let result0 = mbt_ffi_ptr2str(
+          mbt_ffi_load32(iter_base + 20),
+          mbt_ffi_load32(iter_base + 24),
+        )
+
+        array.push(DbColumn::{
+          ordinal: mbt_ffi_load64(iter_base + 0).reinterpret_as_uint64(),
+          name: result,
+          db_type: lifted,
+          db_type_name: result0,
+        })
+      }
+      mbt_ffi_free(mbt_ffi_load32(return_area + 4))
+
+      Result::Ok(array)
     }
+    1 => {
+      let lifted7 = match mbt_ffi_load8_u(return_area + 4) {
+        0 => {
+          let result1 = mbt_ffi_ptr2str(
+            mbt_ffi_load32(return_area + 8),
+            mbt_ffi_load32(return_area + 12),
+          )
 
-    let result0 = mbt_ffi_ptr2str(
-      mbt_ffi_load32(iter_base + 20),
-      mbt_ffi_load32(iter_base + 24),
-    )
+          Error_::ConnectionFailure(result1)
+        }
+        1 => {
+          let result2 = mbt_ffi_ptr2str(
+            mbt_ffi_load32(return_area + 8),
+            mbt_ffi_load32(return_area + 12),
+          )
 
-    array.push(DbColumn::{
-      ordinal: mbt_ffi_load64(iter_base + 0).reinterpret_as_uint64(),
-      name: result,
-      db_type: lifted,
-      db_type_name: result0,
-    })
+          Error_::QueryParameterFailure(result2)
+        }
+        2 => {
+          let result3 = mbt_ffi_ptr2str(
+            mbt_ffi_load32(return_area + 8),
+            mbt_ffi_load32(return_area + 12),
+          )
+
+          Error_::QueryExecutionFailure(result3)
+        }
+        3 => {
+          let result4 = mbt_ffi_ptr2str(
+            mbt_ffi_load32(return_area + 8),
+            mbt_ffi_load32(return_area + 12),
+          )
+
+          Error_::QueryResponseFailure(result4)
+        }
+        4 => {
+          let result5 = mbt_ffi_ptr2str(
+            mbt_ffi_load32(return_area + 8),
+            mbt_ffi_load32(return_area + 12),
+          )
+
+          Error_::Other(result5)
+        }
+        5 => {
+          let result6 = mbt_ffi_ptr2str(
+            mbt_ffi_load32(return_area + 8),
+            mbt_ffi_load32(return_area + 12),
+          )
+
+          Error_::ResourceLost(result6)
+        }
+        _ => panic()
+      }
+
+      Result::Err(lifted7)
+    }
+    _ => panic()
   }
-  mbt_ffi_free(mbt_ffi_load32(return_area + 0))
-  let ret = array
+  let ret = lifted8
   mbt_ffi_free(return_area)
   return ret
 }
 
 ///|
-pub fn DbResultStream::get_next(self : DbResultStream) -> Array[DbRow]? {
+pub fn DbResultStream::get_next(
+  self : DbResultStream,
+) -> Result[Array[DbRow]?, Error_] {
   let DbResultStream(handle) = self
-  let return_area = mbt_ffi_malloc(12)
+  let return_area = mbt_ffi_malloc(16)
   wasmImportMethodDbResultStreamGetNext(handle, return_area)
 
-  let lifted19 : Array[DbRow]? = match mbt_ffi_load8_u(return_area + 0) {
-    0 => Option::None
-    1 => {
-      let array17 : Array[DbRow] = []
-      for index18 = 0
-          index18 < mbt_ffi_load32(return_area + 8)
-          index18 = index18 + 1 {
-        let iter_base = mbt_ffi_load32(return_area + 4) + index18 * 8
+  let lifted27 = match mbt_ffi_load8_u(return_area + 0) {
+    0 => {
+      let lifted19 : Array[DbRow]? = match mbt_ffi_load8_u(return_area + 4) {
+        0 => Option::None
+        1 => {
+          let array17 : Array[DbRow] = []
+          for index18 = 0
+              index18 < mbt_ffi_load32(return_area + 12)
+              index18 = index18 + 1 {
+            let iter_base = mbt_ffi_load32(return_area + 8) + index18 * 8
 
-        let array15 : Array[DbValue] = []
-        for index16 = 0
-            index16 < mbt_ffi_load32(iter_base + 4)
-            index16 = index16 + 1 {
-          let iter_base = mbt_ffi_load32(iter_base + 0) + index16 * 24
+            let array15 : Array[DbValue] = []
+            for index16 = 0
+                index16 < mbt_ffi_load32(iter_base + 4)
+                index16 = index16 + 1 {
+              let iter_base = mbt_ffi_load32(iter_base + 0) + index16 * 24
 
-          let lifted = match mbt_ffi_load8_u(iter_base + 0) {
-            0 => DbValue::Boolean(mbt_ffi_load8_u(iter_base + 8) != 0)
-            1 => DbValue::Tinyint(mbt_ffi_load8(iter_base + 8) - 0x100)
-            2 => DbValue::Smallint(mbt_ffi_load16(iter_base + 8) - 0x10000)
-            3 => DbValue::Mediumint(mbt_ffi_load32(iter_base + 8))
-            4 => DbValue::Int(mbt_ffi_load32(iter_base + 8))
-            5 => DbValue::Bigint(mbt_ffi_load64(iter_base + 8))
-            6 =>
-              DbValue::TinyintUnsigned(mbt_ffi_load8_u(iter_base + 8).to_byte())
-            7 =>
-              DbValue::SmallintUnsigned(
-                mbt_ffi_load16_u(iter_base + 8)
-                .land(0xFFFF)
-                .reinterpret_as_uint(),
-              )
-            8 =>
-              DbValue::MediumintUnsigned(
-                mbt_ffi_load32(iter_base + 8).reinterpret_as_uint(),
-              )
-            9 =>
-              DbValue::IntUnsigned(
-                mbt_ffi_load32(iter_base + 8).reinterpret_as_uint(),
-              )
-            10 =>
-              DbValue::BigintUnsigned(
-                mbt_ffi_load64(iter_base + 8).reinterpret_as_uint64(),
-              )
-            11 => DbValue::Float(mbt_ffi_loadf32(iter_base + 8))
-            12 => DbValue::Double(mbt_ffi_loadf64(iter_base + 8))
-            13 => {
-              let result = mbt_ffi_ptr2str(
-                mbt_ffi_load32(iter_base + 8),
-                mbt_ffi_load32(iter_base + 12),
-              )
+              let lifted = match mbt_ffi_load8_u(iter_base + 0) {
+                0 => DbValue::Boolean(mbt_ffi_load8_u(iter_base + 8) != 0)
+                1 => DbValue::Tinyint(mbt_ffi_load8(iter_base + 8) - 0x100)
+                2 => DbValue::Smallint(mbt_ffi_load16(iter_base + 8) - 0x10000)
+                3 => DbValue::Mediumint(mbt_ffi_load32(iter_base + 8))
+                4 => DbValue::Int(mbt_ffi_load32(iter_base + 8))
+                5 => DbValue::Bigint(mbt_ffi_load64(iter_base + 8))
+                6 =>
+                  DbValue::TinyintUnsigned(
+                    mbt_ffi_load8_u(iter_base + 8).to_byte(),
+                  )
+                7 =>
+                  DbValue::SmallintUnsigned(
+                    mbt_ffi_load16_u(iter_base + 8)
+                    .land(0xFFFF)
+                    .reinterpret_as_uint(),
+                  )
+                8 =>
+                  DbValue::MediumintUnsigned(
+                    mbt_ffi_load32(iter_base + 8).reinterpret_as_uint(),
+                  )
+                9 =>
+                  DbValue::IntUnsigned(
+                    mbt_ffi_load32(iter_base + 8).reinterpret_as_uint(),
+                  )
+                10 =>
+                  DbValue::BigintUnsigned(
+                    mbt_ffi_load64(iter_base + 8).reinterpret_as_uint64(),
+                  )
+                11 => DbValue::Float(mbt_ffi_loadf32(iter_base + 8))
+                12 => DbValue::Double(mbt_ffi_loadf64(iter_base + 8))
+                13 => {
+                  let result = mbt_ffi_ptr2str(
+                    mbt_ffi_load32(iter_base + 8),
+                    mbt_ffi_load32(iter_base + 12),
+                  )
 
-              DbValue::Decimal(result)
-            }
-            14 =>
-              DbValue::Date(@types.Date::{
-                year: mbt_ffi_load32(iter_base + 8),
-                month: mbt_ffi_load8_u(iter_base + 12).to_byte(),
-                day: mbt_ffi_load8_u(iter_base + 13).to_byte(),
-              })
-            15 =>
-              DbValue::Datetime(@types.Timestamp::{
-                date: @types.Date::{
-                  year: mbt_ffi_load32(iter_base + 8),
-                  month: mbt_ffi_load8_u(iter_base + 12).to_byte(),
-                  day: mbt_ffi_load8_u(iter_base + 13).to_byte(),
-                },
-                time: @types.Time::{
-                  hour: mbt_ffi_load8_u(iter_base + 16).to_byte(),
-                  minute: mbt_ffi_load8_u(iter_base + 17).to_byte(),
-                  second: mbt_ffi_load8_u(iter_base + 18).to_byte(),
-                  nanosecond: mbt_ffi_load32(iter_base + 20).reinterpret_as_uint(),
-                },
-              })
-            16 =>
-              DbValue::Timestamp(@types.Timestamp::{
-                date: @types.Date::{
-                  year: mbt_ffi_load32(iter_base + 8),
-                  month: mbt_ffi_load8_u(iter_base + 12).to_byte(),
-                  day: mbt_ffi_load8_u(iter_base + 13).to_byte(),
-                },
-                time: @types.Time::{
-                  hour: mbt_ffi_load8_u(iter_base + 16).to_byte(),
-                  minute: mbt_ffi_load8_u(iter_base + 17).to_byte(),
-                  second: mbt_ffi_load8_u(iter_base + 18).to_byte(),
-                  nanosecond: mbt_ffi_load32(iter_base + 20).reinterpret_as_uint(),
-                },
-              })
-            17 =>
-              DbValue::Time(@types.Time::{
-                hour: mbt_ffi_load8_u(iter_base + 8).to_byte(),
-                minute: mbt_ffi_load8_u(iter_base + 9).to_byte(),
-                second: mbt_ffi_load8_u(iter_base + 10).to_byte(),
-                nanosecond: mbt_ffi_load32(iter_base + 12).reinterpret_as_uint(),
-              })
-            18 =>
-              DbValue::Year(
-                mbt_ffi_load16_u(iter_base + 8)
-                .land(0xFFFF)
-                .reinterpret_as_uint(),
-              )
-            19 => {
-              let result0 = mbt_ffi_ptr2str(
-                mbt_ffi_load32(iter_base + 8),
-                mbt_ffi_load32(iter_base + 12),
-              )
+                  DbValue::Decimal(result)
+                }
+                14 =>
+                  DbValue::Date(@types.Date::{
+                    year: mbt_ffi_load32(iter_base + 8),
+                    month: mbt_ffi_load8_u(iter_base + 12).to_byte(),
+                    day: mbt_ffi_load8_u(iter_base + 13).to_byte(),
+                  })
+                15 =>
+                  DbValue::Datetime(@types.Timestamp::{
+                    date: @types.Date::{
+                      year: mbt_ffi_load32(iter_base + 8),
+                      month: mbt_ffi_load8_u(iter_base + 12).to_byte(),
+                      day: mbt_ffi_load8_u(iter_base + 13).to_byte(),
+                    },
+                    time: @types.Time::{
+                      hour: mbt_ffi_load8_u(iter_base + 16).to_byte(),
+                      minute: mbt_ffi_load8_u(iter_base + 17).to_byte(),
+                      second: mbt_ffi_load8_u(iter_base + 18).to_byte(),
+                      nanosecond: mbt_ffi_load32(iter_base + 20).reinterpret_as_uint(),
+                    },
+                  })
+                16 =>
+                  DbValue::Timestamp(@types.Timestamp::{
+                    date: @types.Date::{
+                      year: mbt_ffi_load32(iter_base + 8),
+                      month: mbt_ffi_load8_u(iter_base + 12).to_byte(),
+                      day: mbt_ffi_load8_u(iter_base + 13).to_byte(),
+                    },
+                    time: @types.Time::{
+                      hour: mbt_ffi_load8_u(iter_base + 16).to_byte(),
+                      minute: mbt_ffi_load8_u(iter_base + 17).to_byte(),
+                      second: mbt_ffi_load8_u(iter_base + 18).to_byte(),
+                      nanosecond: mbt_ffi_load32(iter_base + 20).reinterpret_as_uint(),
+                    },
+                  })
+                17 =>
+                  DbValue::Time(@types.Time::{
+                    hour: mbt_ffi_load8_u(iter_base + 8).to_byte(),
+                    minute: mbt_ffi_load8_u(iter_base + 9).to_byte(),
+                    second: mbt_ffi_load8_u(iter_base + 10).to_byte(),
+                    nanosecond: mbt_ffi_load32(iter_base + 12).reinterpret_as_uint(),
+                  })
+                18 =>
+                  DbValue::Year(
+                    mbt_ffi_load16_u(iter_base + 8)
+                    .land(0xFFFF)
+                    .reinterpret_as_uint(),
+                  )
+                19 => {
+                  let result0 = mbt_ffi_ptr2str(
+                    mbt_ffi_load32(iter_base + 8),
+                    mbt_ffi_load32(iter_base + 12),
+                  )
 
-              DbValue::Fixchar(result0)
-            }
-            20 => {
-              let result1 = mbt_ffi_ptr2str(
-                mbt_ffi_load32(iter_base + 8),
-                mbt_ffi_load32(iter_base + 12),
-              )
+                  DbValue::Fixchar(result0)
+                }
+                20 => {
+                  let result1 = mbt_ffi_ptr2str(
+                    mbt_ffi_load32(iter_base + 8),
+                    mbt_ffi_load32(iter_base + 12),
+                  )
 
-              DbValue::Varchar(result1)
-            }
-            21 => {
-              let result2 = mbt_ffi_ptr2str(
-                mbt_ffi_load32(iter_base + 8),
-                mbt_ffi_load32(iter_base + 12),
-              )
+                  DbValue::Varchar(result1)
+                }
+                21 => {
+                  let result2 = mbt_ffi_ptr2str(
+                    mbt_ffi_load32(iter_base + 8),
+                    mbt_ffi_load32(iter_base + 12),
+                  )
 
-              DbValue::Tinytext(result2)
-            }
-            22 => {
-              let result3 = mbt_ffi_ptr2str(
-                mbt_ffi_load32(iter_base + 8),
-                mbt_ffi_load32(iter_base + 12),
-              )
+                  DbValue::Tinytext(result2)
+                }
+                22 => {
+                  let result3 = mbt_ffi_ptr2str(
+                    mbt_ffi_load32(iter_base + 8),
+                    mbt_ffi_load32(iter_base + 12),
+                  )
 
-              DbValue::Text(result3)
-            }
-            23 => {
-              let result4 = mbt_ffi_ptr2str(
-                mbt_ffi_load32(iter_base + 8),
-                mbt_ffi_load32(iter_base + 12),
-              )
+                  DbValue::Text(result3)
+                }
+                23 => {
+                  let result4 = mbt_ffi_ptr2str(
+                    mbt_ffi_load32(iter_base + 8),
+                    mbt_ffi_load32(iter_base + 12),
+                  )
 
-              DbValue::Mediumtext(result4)
-            }
-            24 => {
-              let result5 = mbt_ffi_ptr2str(
-                mbt_ffi_load32(iter_base + 8),
-                mbt_ffi_load32(iter_base + 12),
-              )
+                  DbValue::Mediumtext(result4)
+                }
+                24 => {
+                  let result5 = mbt_ffi_ptr2str(
+                    mbt_ffi_load32(iter_base + 8),
+                    mbt_ffi_load32(iter_base + 12),
+                  )
 
-              DbValue::Longtext(result5)
-            }
-            25 => {
-              let result6 = mbt_ffi_ptr2bytes(
-                mbt_ffi_load32(iter_base + 8),
-                mbt_ffi_load32(iter_base + 12),
-              )
+                  DbValue::Longtext(result5)
+                }
+                25 => {
+                  let result6 = mbt_ffi_ptr2bytes(
+                    mbt_ffi_load32(iter_base + 8),
+                    mbt_ffi_load32(iter_base + 12),
+                  )
 
-              DbValue::Binary(result6)
-            }
-            26 => {
-              let result7 = mbt_ffi_ptr2bytes(
-                mbt_ffi_load32(iter_base + 8),
-                mbt_ffi_load32(iter_base + 12),
-              )
+                  DbValue::Binary(result6)
+                }
+                26 => {
+                  let result7 = mbt_ffi_ptr2bytes(
+                    mbt_ffi_load32(iter_base + 8),
+                    mbt_ffi_load32(iter_base + 12),
+                  )
 
-              DbValue::Varbinary(result7)
-            }
-            27 => {
-              let result8 = mbt_ffi_ptr2bytes(
-                mbt_ffi_load32(iter_base + 8),
-                mbt_ffi_load32(iter_base + 12),
-              )
+                  DbValue::Varbinary(result7)
+                }
+                27 => {
+                  let result8 = mbt_ffi_ptr2bytes(
+                    mbt_ffi_load32(iter_base + 8),
+                    mbt_ffi_load32(iter_base + 12),
+                  )
 
-              DbValue::Tinyblob(result8)
-            }
-            28 => {
-              let result9 = mbt_ffi_ptr2bytes(
-                mbt_ffi_load32(iter_base + 8),
-                mbt_ffi_load32(iter_base + 12),
-              )
+                  DbValue::Tinyblob(result8)
+                }
+                28 => {
+                  let result9 = mbt_ffi_ptr2bytes(
+                    mbt_ffi_load32(iter_base + 8),
+                    mbt_ffi_load32(iter_base + 12),
+                  )
 
-              DbValue::Blob(result9)
-            }
-            29 => {
-              let result10 = mbt_ffi_ptr2bytes(
-                mbt_ffi_load32(iter_base + 8),
-                mbt_ffi_load32(iter_base + 12),
-              )
+                  DbValue::Blob(result9)
+                }
+                29 => {
+                  let result10 = mbt_ffi_ptr2bytes(
+                    mbt_ffi_load32(iter_base + 8),
+                    mbt_ffi_load32(iter_base + 12),
+                  )
 
-              DbValue::Mediumblob(result10)
-            }
-            30 => {
-              let result11 = mbt_ffi_ptr2bytes(
-                mbt_ffi_load32(iter_base + 8),
-                mbt_ffi_load32(iter_base + 12),
-              )
+                  DbValue::Mediumblob(result10)
+                }
+                30 => {
+                  let result11 = mbt_ffi_ptr2bytes(
+                    mbt_ffi_load32(iter_base + 8),
+                    mbt_ffi_load32(iter_base + 12),
+                  )
 
-              DbValue::Longblob(result11)
-            }
-            31 => {
-              let result12 = mbt_ffi_ptr2str(
-                mbt_ffi_load32(iter_base + 8),
-                mbt_ffi_load32(iter_base + 12),
-              )
+                  DbValue::Longblob(result11)
+                }
+                31 => {
+                  let result12 = mbt_ffi_ptr2str(
+                    mbt_ffi_load32(iter_base + 8),
+                    mbt_ffi_load32(iter_base + 12),
+                  )
 
-              DbValue::Enumeration(result12)
-            }
-            32 => {
-              let result13 = mbt_ffi_ptr2str(
-                mbt_ffi_load32(iter_base + 8),
-                mbt_ffi_load32(iter_base + 12),
-              )
+                  DbValue::Enumeration(result12)
+                }
+                32 => {
+                  let result13 = mbt_ffi_ptr2str(
+                    mbt_ffi_load32(iter_base + 8),
+                    mbt_ffi_load32(iter_base + 12),
+                  )
 
-              DbValue::Set(result13)
-            }
-            33 => {
-              let array : Array[Bool] = []
-              for index = 0
-                  index < mbt_ffi_load32(iter_base + 12)
-                  index = index + 1 {
-                let iter_base = mbt_ffi_load32(iter_base + 8) + index * 1
+                  DbValue::Set(result13)
+                }
+                33 => {
+                  let array : Array[Bool] = []
+                  for index = 0
+                      index < mbt_ffi_load32(iter_base + 12)
+                      index = index + 1 {
+                    let iter_base = mbt_ffi_load32(iter_base + 8) + index * 1
 
-                array.push(mbt_ffi_load8_u(iter_base + 0) != 0)
+                    array.push(mbt_ffi_load8_u(iter_base + 0) != 0)
+                  }
+                  mbt_ffi_free(mbt_ffi_load32(iter_base + 8))
+
+                  DbValue::Bit(array)
+                }
+                34 => {
+                  let result14 = mbt_ffi_ptr2str(
+                    mbt_ffi_load32(iter_base + 8),
+                    mbt_ffi_load32(iter_base + 12),
+                  )
+
+                  DbValue::Json(result14)
+                }
+                35 => DbValue::Null
+                _ => panic()
               }
-              mbt_ffi_free(mbt_ffi_load32(iter_base + 8))
 
-              DbValue::Bit(array)
+              array15.push(lifted)
             }
-            34 => {
-              let result14 = mbt_ffi_ptr2str(
-                mbt_ffi_load32(iter_base + 8),
-                mbt_ffi_load32(iter_base + 12),
-              )
+            mbt_ffi_free(mbt_ffi_load32(iter_base + 0))
 
-              DbValue::Json(result14)
-            }
-            35 => DbValue::Null
-            _ => panic()
+            array17.push(DbRow::{ values: array15, })
           }
+          mbt_ffi_free(mbt_ffi_load32(return_area + 8))
 
-          array15.push(lifted)
+          Option::Some(array17)
         }
-        mbt_ffi_free(mbt_ffi_load32(iter_base + 0))
-
-        array17.push(DbRow::{ values: array15, })
+        _ => panic()
       }
-      mbt_ffi_free(mbt_ffi_load32(return_area + 4))
 
-      Option::Some(array17)
+      Result::Ok(lifted19)
+    }
+    1 => {
+      let lifted26 = match mbt_ffi_load8_u(return_area + 4) {
+        0 => {
+          let result20 = mbt_ffi_ptr2str(
+            mbt_ffi_load32(return_area + 8),
+            mbt_ffi_load32(return_area + 12),
+          )
+
+          Error_::ConnectionFailure(result20)
+        }
+        1 => {
+          let result21 = mbt_ffi_ptr2str(
+            mbt_ffi_load32(return_area + 8),
+            mbt_ffi_load32(return_area + 12),
+          )
+
+          Error_::QueryParameterFailure(result21)
+        }
+        2 => {
+          let result22 = mbt_ffi_ptr2str(
+            mbt_ffi_load32(return_area + 8),
+            mbt_ffi_load32(return_area + 12),
+          )
+
+          Error_::QueryExecutionFailure(result22)
+        }
+        3 => {
+          let result23 = mbt_ffi_ptr2str(
+            mbt_ffi_load32(return_area + 8),
+            mbt_ffi_load32(return_area + 12),
+          )
+
+          Error_::QueryResponseFailure(result23)
+        }
+        4 => {
+          let result24 = mbt_ffi_ptr2str(
+            mbt_ffi_load32(return_area + 8),
+            mbt_ffi_load32(return_area + 12),
+          )
+
+          Error_::Other(result24)
+        }
+        5 => {
+          let result25 = mbt_ffi_ptr2str(
+            mbt_ffi_load32(return_area + 8),
+            mbt_ffi_load32(return_area + 12),
+          )
+
+          Error_::ResourceLost(result25)
+        }
+        _ => panic()
+      }
+
+      Result::Err(lifted26)
     }
     _ => panic()
   }
-  let ret = lifted19
+  let ret = lifted27
   mbt_ffi_free(return_area)
   return ret
 }
@@ -558,7 +689,7 @@ pub fn DbConnection::open(address : String) -> Result[DbConnection, Error_] {
   let return_area = mbt_ffi_malloc(16)
   wasmImportStaticDbConnectionOpen(ptr, address.length(), return_area)
 
-  let lifted4 = match mbt_ffi_load8_u(return_area + 0) {
+  let lifted5 = match mbt_ffi_load8_u(return_area + 0) {
     0 => Result::Ok(DbConnection::DbConnection(mbt_ffi_load32(return_area + 4)))
     1 => {
       let lifted = match mbt_ffi_load8_u(return_area + 4) {
@@ -602,6 +733,14 @@ pub fn DbConnection::open(address : String) -> Result[DbConnection, Error_] {
 
           Error_::Other(result3)
         }
+        5 => {
+          let result4 = mbt_ffi_ptr2str(
+            mbt_ffi_load32(return_area + 8),
+            mbt_ffi_load32(return_area + 12),
+          )
+
+          Error_::ResourceLost(result4)
+        }
         _ => panic()
       }
 
@@ -609,7 +748,7 @@ pub fn DbConnection::open(address : String) -> Result[DbConnection, Error_] {
     }
     _ => panic()
   }
-  let ret = lifted4
+  let ret = lifted5
   mbt_ffi_free(ptr)
   mbt_ffi_free(return_area)
   return ret
@@ -965,7 +1104,7 @@ pub fn DbConnection::query(
     return_area,
   )
 
-  let lifted84 = match mbt_ffi_load8_u(return_area + 0) {
+  let lifted85 = match mbt_ffi_load8_u(return_area + 0) {
     0 => {
       let array : Array[DbColumn] = []
       for index54 = 0
@@ -1275,7 +1414,7 @@ pub fn DbConnection::query(
       Result::Ok(DbResult::{ columns: array, rows: array76, })
     }
     1 => {
-      let lifted83 = match mbt_ffi_load8_u(return_area + 4) {
+      let lifted84 = match mbt_ffi_load8_u(return_area + 4) {
         0 => {
           let result78 = mbt_ffi_ptr2str(
             mbt_ffi_load32(return_area + 8),
@@ -1316,14 +1455,22 @@ pub fn DbConnection::query(
 
           Error_::Other(result82)
         }
+        5 => {
+          let result83 = mbt_ffi_ptr2str(
+            mbt_ffi_load32(return_area + 8),
+            mbt_ffi_load32(return_area + 12),
+          )
+
+          Error_::ResourceLost(result83)
+        }
         _ => panic()
       }
 
-      Result::Err(lifted83)
+      Result::Err(lifted84)
     }
     _ => panic()
   }
-  let ret = lifted84
+  let ret = lifted85
   mbt_ffi_free(ptr)
   mbt_ffi_free(address51)
   mbt_ffi_free(return_area)
@@ -1682,7 +1829,7 @@ pub fn DbConnection::query_stream(
     return_area,
   )
 
-  let lifted57 = match mbt_ffi_load8_u(return_area + 0) {
+  let lifted58 = match mbt_ffi_load8_u(return_area + 0) {
     0 =>
       Result::Ok(
         DbResultStream::DbResultStream(mbt_ffi_load32(return_area + 4)),
@@ -1729,6 +1876,14 @@ pub fn DbConnection::query_stream(
 
           Error_::Other(result56)
         }
+        5 => {
+          let result57 = mbt_ffi_ptr2str(
+            mbt_ffi_load32(return_area + 8),
+            mbt_ffi_load32(return_area + 12),
+          )
+
+          Error_::ResourceLost(result57)
+        }
         _ => panic()
       }
 
@@ -1736,7 +1891,7 @@ pub fn DbConnection::query_stream(
     }
     _ => panic()
   }
-  let ret = lifted57
+  let ret = lifted58
   mbt_ffi_free(ptr)
   mbt_ffi_free(address51)
   mbt_ffi_free(return_area)
@@ -2095,7 +2250,7 @@ pub fn DbConnection::execute(
     return_area,
   )
 
-  let lifted57 = match mbt_ffi_load8_u(return_area + 0) {
+  let lifted58 = match mbt_ffi_load8_u(return_area + 0) {
     0 => Result::Ok(mbt_ffi_load64(return_area + 8).reinterpret_as_uint64())
     1 => {
       let lifted = match mbt_ffi_load8_u(return_area + 8) {
@@ -2139,6 +2294,14 @@ pub fn DbConnection::execute(
 
           Error_::Other(result56)
         }
+        5 => {
+          let result57 = mbt_ffi_ptr2str(
+            mbt_ffi_load32(return_area + 12),
+            mbt_ffi_load32(return_area + 16),
+          )
+
+          Error_::ResourceLost(result57)
+        }
         _ => panic()
       }
 
@@ -2146,7 +2309,7 @@ pub fn DbConnection::execute(
     }
     _ => panic()
   }
-  let ret = lifted57
+  let ret = lifted58
   mbt_ffi_free(ptr)
   mbt_ffi_free(address51)
   mbt_ffi_free(return_area)
@@ -2163,7 +2326,7 @@ pub fn DbConnection::begin_transaction(
   let return_area = mbt_ffi_malloc(16)
   wasmImportMethodDbConnectionBeginTransaction(handle, return_area)
 
-  let lifted4 = match mbt_ffi_load8_u(return_area + 0) {
+  let lifted5 = match mbt_ffi_load8_u(return_area + 0) {
     0 =>
       Result::Ok(DbTransaction::DbTransaction(mbt_ffi_load32(return_area + 4)))
     1 => {
@@ -2208,6 +2371,14 @@ pub fn DbConnection::begin_transaction(
 
           Error_::Other(result3)
         }
+        5 => {
+          let result4 = mbt_ffi_ptr2str(
+            mbt_ffi_load32(return_area + 8),
+            mbt_ffi_load32(return_area + 12),
+          )
+
+          Error_::ResourceLost(result4)
+        }
         _ => panic()
       }
 
@@ -2215,7 +2386,7 @@ pub fn DbConnection::begin_transaction(
     }
     _ => panic()
   }
-  let ret = lifted4
+  let ret = lifted5
   mbt_ffi_free(return_area)
   return ret
 }
@@ -2570,7 +2741,7 @@ pub fn DbTransaction::query(
     return_area,
   )
 
-  let lifted84 = match mbt_ffi_load8_u(return_area + 0) {
+  let lifted85 = match mbt_ffi_load8_u(return_area + 0) {
     0 => {
       let array : Array[DbColumn] = []
       for index54 = 0
@@ -2880,7 +3051,7 @@ pub fn DbTransaction::query(
       Result::Ok(DbResult::{ columns: array, rows: array76, })
     }
     1 => {
-      let lifted83 = match mbt_ffi_load8_u(return_area + 4) {
+      let lifted84 = match mbt_ffi_load8_u(return_area + 4) {
         0 => {
           let result78 = mbt_ffi_ptr2str(
             mbt_ffi_load32(return_area + 8),
@@ -2921,14 +3092,22 @@ pub fn DbTransaction::query(
 
           Error_::Other(result82)
         }
+        5 => {
+          let result83 = mbt_ffi_ptr2str(
+            mbt_ffi_load32(return_area + 8),
+            mbt_ffi_load32(return_area + 12),
+          )
+
+          Error_::ResourceLost(result83)
+        }
         _ => panic()
       }
 
-      Result::Err(lifted83)
+      Result::Err(lifted84)
     }
     _ => panic()
   }
-  let ret = lifted84
+  let ret = lifted85
   mbt_ffi_free(ptr)
   mbt_ffi_free(address51)
   mbt_ffi_free(return_area)
@@ -3287,7 +3466,7 @@ pub fn DbTransaction::query_stream(
     return_area,
   )
 
-  let lifted57 = match mbt_ffi_load8_u(return_area + 0) {
+  let lifted58 = match mbt_ffi_load8_u(return_area + 0) {
     0 =>
       Result::Ok(
         DbResultStream::DbResultStream(mbt_ffi_load32(return_area + 4)),
@@ -3334,6 +3513,14 @@ pub fn DbTransaction::query_stream(
 
           Error_::Other(result56)
         }
+        5 => {
+          let result57 = mbt_ffi_ptr2str(
+            mbt_ffi_load32(return_area + 8),
+            mbt_ffi_load32(return_area + 12),
+          )
+
+          Error_::ResourceLost(result57)
+        }
         _ => panic()
       }
 
@@ -3341,7 +3528,7 @@ pub fn DbTransaction::query_stream(
     }
     _ => panic()
   }
-  let ret = lifted57
+  let ret = lifted58
   mbt_ffi_free(ptr)
   mbt_ffi_free(address51)
   mbt_ffi_free(return_area)
@@ -3700,7 +3887,7 @@ pub fn DbTransaction::execute(
     return_area,
   )
 
-  let lifted57 = match mbt_ffi_load8_u(return_area + 0) {
+  let lifted58 = match mbt_ffi_load8_u(return_area + 0) {
     0 => Result::Ok(mbt_ffi_load64(return_area + 8).reinterpret_as_uint64())
     1 => {
       let lifted = match mbt_ffi_load8_u(return_area + 8) {
@@ -3744,6 +3931,14 @@ pub fn DbTransaction::execute(
 
           Error_::Other(result56)
         }
+        5 => {
+          let result57 = mbt_ffi_ptr2str(
+            mbt_ffi_load32(return_area + 12),
+            mbt_ffi_load32(return_area + 16),
+          )
+
+          Error_::ResourceLost(result57)
+        }
         _ => panic()
       }
 
@@ -3751,7 +3946,7 @@ pub fn DbTransaction::execute(
     }
     _ => panic()
   }
-  let ret = lifted57
+  let ret = lifted58
   mbt_ffi_free(ptr)
   mbt_ffi_free(address51)
   mbt_ffi_free(return_area)
@@ -3766,7 +3961,7 @@ pub fn DbTransaction::commit(self : DbTransaction) -> Result[Unit, Error_] {
   let return_area = mbt_ffi_malloc(16)
   wasmImportMethodDbTransactionCommit(handle, return_area)
 
-  let lifted4 = match mbt_ffi_load8_u(return_area + 0) {
+  let lifted5 = match mbt_ffi_load8_u(return_area + 0) {
     0 => Result::Ok(())
     1 => {
       let lifted = match mbt_ffi_load8_u(return_area + 4) {
@@ -3810,6 +4005,14 @@ pub fn DbTransaction::commit(self : DbTransaction) -> Result[Unit, Error_] {
 
           Error_::Other(result3)
         }
+        5 => {
+          let result4 = mbt_ffi_ptr2str(
+            mbt_ffi_load32(return_area + 8),
+            mbt_ffi_load32(return_area + 12),
+          )
+
+          Error_::ResourceLost(result4)
+        }
         _ => panic()
       }
 
@@ -3817,7 +4020,7 @@ pub fn DbTransaction::commit(self : DbTransaction) -> Result[Unit, Error_] {
     }
     _ => panic()
   }
-  let ret = lifted4
+  let ret = lifted5
   mbt_ffi_free(return_area)
   return ret
 }
@@ -3828,7 +4031,7 @@ pub fn DbTransaction::rollback(self : DbTransaction) -> Result[Unit, Error_] {
   let return_area = mbt_ffi_malloc(16)
   wasmImportMethodDbTransactionRollback(handle, return_area)
 
-  let lifted4 = match mbt_ffi_load8_u(return_area + 0) {
+  let lifted5 = match mbt_ffi_load8_u(return_area + 0) {
     0 => Result::Ok(())
     1 => {
       let lifted = match mbt_ffi_load8_u(return_area + 4) {
@@ -3872,6 +4075,14 @@ pub fn DbTransaction::rollback(self : DbTransaction) -> Result[Unit, Error_] {
 
           Error_::Other(result3)
         }
+        5 => {
+          let result4 = mbt_ffi_ptr2str(
+            mbt_ffi_load32(return_area + 8),
+            mbt_ffi_load32(return_area + 12),
+          )
+
+          Error_::ResourceLost(result4)
+        }
         _ => panic()
       }
 
@@ -3879,7 +4090,7 @@ pub fn DbTransaction::rollback(self : DbTransaction) -> Result[Unit, Error_] {
     }
     _ => panic()
   }
-  let ret = lifted4
+  let ret = lifted5
   mbt_ffi_free(return_area)
   return ret
 }

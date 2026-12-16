@@ -4,19 +4,73 @@ package "moonbit-community/golem_demo/interface/golem/api/oplog"
 import {
   "moonbit-community/golem_demo/interface/golem/api/context",
   "moonbit-community/golem_demo/interface/golem/api/host",
-  "moonbit-community/golem_demo/interface/golem/rpc/types",
-  "moonbit-community/golem_demo/interface/wasi/clocks/wall-clock",
+  "moonbit-community/golem_demo/interface/golem/api/retry",
+  "moonbit-community/golem_demo/interface/golem/core/types",
+  "moonbit-community/golem_demo/interface/wasi/clocks/system-clock",
   "moonbitlang/core/debug",
 }
 
 // Values
+pub fn enrich_oplog_entries(@host.EnvironmentId, @types.AgentId, Array[(UInt64, OplogEntry)], UInt64) -> Result[Array[PublicOplogEntry], String]
 
 // Errors
+#derive(Eq, @debug.Debug)
+pub(all) suberror OplogErrorKind {
+  INVOCATION
+  RECOVERY
+}
+#deprecated
+pub fn OplogErrorKind::equal(Self, Self) -> Bool
+pub fn OplogErrorKind::from(Int32) -> Self
+#deprecated
+pub fn OplogErrorKind::not_equal(Self, Self) -> Bool
+pub fn OplogErrorKind::ordinal(Self) -> Int32
+#deprecated
+pub fn OplogErrorKind::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) suberror OplogReadError {
+  PermissionDenied
+  InternalError(String)
+}
+#deprecated
+pub fn OplogReadError::equal(Self, Self) -> Bool
+#deprecated
+pub fn OplogReadError::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn OplogReadError::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) suberror WorkerError {
+  Unknown(String)
+  InvalidRequest(String)
+  StackOverflow
+  OutOfMemory
+  ExceededMemoryLimit
+  InternalError(String)
+  DeterministicTrap(String)
+  TransientError(String)
+  PermanentError(String)
+  ExceededTableLimit
+  ExceededHttpCallLimit
+  ExceededRpcCallLimit
+  AgentTerminatedByQuota(AgentTerminatedByQuotaError)
+  EphemeralSleepTooLong(EphemeralSleepTooLong)
+  EphemeralFuelExhausted(EphemeralFuelExhausted)
+  EphemeralCannotSuspend(EphemeralCannotSuspend)
+  ReadOnlyViolation(ReadOnlyViolation)
+}
+#deprecated
+pub fn WorkerError::equal(Self, Self) -> Bool
+#deprecated
+pub fn WorkerError::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn WorkerError::to_repr(Self) -> @debug.Repr
 
 // Types and methods
 #derive(Eq, @debug.Debug)
 pub(all) struct ActivatePluginParameters {
-  timestamp : @wall-clock.Datetime
+  timestamp : @system-clock.Instant
   plugin : PluginInstallationDescription
 }
 #deprecated
@@ -27,9 +81,29 @@ pub fn ActivatePluginParameters::not_equal(Self, Self) -> Bool
 pub fn ActivatePluginParameters::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
+pub(all) struct AgentInitializationParameters {
+  idempotency_key : String
+  constructor_parameters : @types.TypedSchemaValue
+  trace_id : String
+  trace_states : Array[String]
+  invocation_context : Array[Array[SpanData]]
+}
+#deprecated
+pub fn AgentInitializationParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn AgentInitializationParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn AgentInitializationParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
 pub(all) enum AgentInvocation {
-  ExportedFunction(ExportedFunctionInvocationParameters)
-  ManualUpdate(UInt64)
+  AgentInitialization(AgentInitializationParameters)
+  AgentMethodInvocation(AgentMethodInvocationParameters)
+  ExternalTool(ExternalToolInvocationParameters)
+  SaveSnapshot
+  LoadSnapshot(LoadSnapshotParameters)
+  ProcessOplogEntries(ProcessOplogEntriesParameters)
+  ManualUpdate(ManualUpdateParameters)
 }
 #deprecated
 pub fn AgentInvocation::equal(Self, Self) -> Bool
@@ -39,8 +113,119 @@ pub fn AgentInvocation::not_equal(Self, Self) -> Bool
 pub fn AgentInvocation::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
+pub(all) struct AgentInvocationFinishedParameters {
+  timestamp : @system-clock.Instant
+  result : AgentInvocationResult
+  method_name : String?
+  consumed_fuel : Int64
+  component_revision : UInt64
+}
+#deprecated
+pub fn AgentInvocationFinishedParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn AgentInvocationFinishedParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn AgentInvocationFinishedParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct AgentInvocationOutputParameters {
+  output : @types.TypedSchemaValue
+}
+#deprecated
+pub fn AgentInvocationOutputParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn AgentInvocationOutputParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn AgentInvocationOutputParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum AgentInvocationResult {
+  AgentInitialization(AgentInvocationOutputParameters)
+  AgentMethod(AgentInvocationOutputParameters)
+  ExternalTool(ExternalToolResultParameters)
+  ManualUpdate
+  LoadSnapshot(FallibleResultParameters)
+  SaveSnapshot(SaveSnapshotResultParameters)
+  ProcessOplogEntries(FallibleResultParameters)
+}
+#deprecated
+pub fn AgentInvocationResult::equal(Self, Self) -> Bool
+#deprecated
+pub fn AgentInvocationResult::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn AgentInvocationResult::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct AgentInvocationStartedParameters {
+  timestamp : @system-clock.Instant
+  invocation : AgentInvocation
+  wallet_pin : PublicInvocationWalletPin
+}
+#deprecated
+pub fn AgentInvocationStartedParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn AgentInvocationStartedParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn AgentInvocationStartedParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct AgentMethodInvocationParameters {
+  idempotency_key : String
+  method_name : String
+  function_input : @types.TypedSchemaValue
+  trace_id : String
+  trace_states : Array[String]
+  invocation_context : Array[Array[SpanData]]
+}
+#deprecated
+pub fn AgentMethodInvocationParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn AgentMethodInvocationParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn AgentMethodInvocationParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum AgentMode {
+  DURABLE
+  EPHEMERAL
+}
+#deprecated
+pub fn AgentMode::equal(Self, Self) -> Bool
+pub fn AgentMode::from(Int32) -> Self
+#deprecated
+pub fn AgentMode::not_equal(Self, Self) -> Bool
+pub fn AgentMode::ordinal(Self) -> Int32
+#deprecated
+pub fn AgentMode::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct AgentTerminatedByQuotaError {
+  environment_id : @host.EnvironmentId
+  resource_name : String
+}
+#deprecated
+pub fn AgentTerminatedByQuotaError::equal(Self, Self) -> Bool
+#deprecated
+pub fn AgentTerminatedByQuotaError::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn AgentTerminatedByQuotaError::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct AndThenState {
+  left : Int32
+  right : Int32
+  on_right : Bool
+}
+#deprecated
+pub fn AndThenState::equal(Self, Self) -> Bool
+#deprecated
+pub fn AndThenState::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn AndThenState::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
 pub(all) struct BeginRemoteTransactionParameters {
-  timestamp : @wall-clock.Datetime
+  timestamp : @system-clock.Instant
   transaction_id : String
 }
 #deprecated
@@ -51,54 +236,167 @@ pub fn BeginRemoteTransactionParameters::not_equal(Self, Self) -> Bool
 pub fn BeginRemoteTransactionParameters::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
-pub(all) struct CancelInvocationParameters {
-  timestamp : @wall-clock.Datetime
+pub(all) struct CancelPendingInvocationParameters {
+  timestamp : @system-clock.Instant
   idempotency_key : String
 }
 #deprecated
-pub fn CancelInvocationParameters::equal(Self, Self) -> Bool
+pub fn CancelPendingInvocationParameters::equal(Self, Self) -> Bool
 #deprecated
-pub fn CancelInvocationParameters::not_equal(Self, Self) -> Bool
+pub fn CancelPendingInvocationParameters::not_equal(Self, Self) -> Bool
 #deprecated
-pub fn CancelInvocationParameters::to_repr(Self) -> @debug.Repr
+pub fn CancelPendingInvocationParameters::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
-pub(all) struct ChangePersistenceLevelParameters {
-  timestamp : @wall-clock.Datetime
-  persistence_level : @host.PersistenceLevel
+pub(all) struct CancelledParameters {
+  timestamp : @system-clock.Instant
+  start_index : UInt64
+  partial : @types.TypedSchemaValue?
+  span_finished : SpanFinished?
 }
 #deprecated
-pub fn ChangePersistenceLevelParameters::equal(Self, Self) -> Bool
+pub fn CancelledParameters::equal(Self, Self) -> Bool
 #deprecated
-pub fn ChangePersistenceLevelParameters::not_equal(Self, Self) -> Bool
+pub fn CancelledParameters::not_equal(Self, Self) -> Bool
 #deprecated
-pub fn ChangePersistenceLevelParameters::to_repr(Self) -> @debug.Repr
+pub fn CancelledParameters::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
-pub(all) struct ChangeRetryPolicyParameters {
-  timestamp : @wall-clock.Datetime
-  retry_policy : @host.RetryPolicy
+pub(all) struct CardEventQueuedParameters {
+  timestamp : @system-clock.Instant
+  event : QueuedCardEvent
 }
 #deprecated
-pub fn ChangeRetryPolicyParameters::equal(Self, Self) -> Bool
+pub fn CardEventQueuedParameters::equal(Self, Self) -> Bool
 #deprecated
-pub fn ChangeRetryPolicyParameters::not_equal(Self, Self) -> Bool
+pub fn CardEventQueuedParameters::not_equal(Self, Self) -> Bool
 #deprecated
-pub fn ChangeRetryPolicyParameters::to_repr(Self) -> @debug.Repr
+pub fn CardEventQueuedParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CardExpiredParameters {
+  timestamp : @system-clock.Instant
+  card_id : @types.CardId
+  wallet_generation : UInt64
+}
+#deprecated
+pub fn CardExpiredParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn CardExpiredParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn CardExpiredParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CardInstallFailedParameters {
+  timestamp : @system-clock.Instant
+  queued_event_index : UInt64
+  card_id : @types.CardId
+  reason : CardInstallFailure
+}
+#deprecated
+pub fn CardInstallFailedParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn CardInstallFailedParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn CardInstallFailedParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum CardInstallFailure {
+  CARD_REVOKED
+  NOT_FOUND
+  RECIPIENT_MISMATCH
+  NOT_PERMITTED
+}
+#deprecated
+pub fn CardInstallFailure::equal(Self, Self) -> Bool
+pub fn CardInstallFailure::from(Int32) -> Self
+#deprecated
+pub fn CardInstallFailure::not_equal(Self, Self) -> Bool
+pub fn CardInstallFailure::ordinal(Self) -> Int32
+#deprecated
+pub fn CardInstallFailure::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CardInstalledParameters {
+  timestamp : @system-clock.Instant
+  queued_event_index : UInt64?
+  card_id : @types.CardId
+  wallet_generation : UInt64
+}
+#deprecated
+pub fn CardInstalledParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn CardInstalledParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn CardInstalledParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CardRevokedParameters {
+  timestamp : @system-clock.Instant
+  queued_event_index : UInt64
+  card_id : @types.CardId
+  wallet_generation : UInt64
+}
+#deprecated
+pub fn CardRevokedParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn CardRevokedParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn CardRevokedParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CompletionDeliveredParameters {
+  timestamp : @system-clock.Instant
+  start_index : UInt64
+}
+#deprecated
+pub fn CompletionDeliveredParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn CompletionDeliveredParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn CompletionDeliveredParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CompletionDiscardedParameters {
+  timestamp : @system-clock.Instant
+  start_index : UInt64
+}
+#deprecated
+pub fn CompletionDiscardedParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn CompletionDiscardedParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn CompletionDiscardedParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CountBoxState {
+  attempts : UInt32
+  inner : Int32
+}
+#deprecated
+pub fn CountBoxState::equal(Self, Self) -> Bool
+#deprecated
+pub fn CountBoxState::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn CountBoxState::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
 pub(all) struct CreateParameters {
-  timestamp : @wall-clock.Datetime
+  timestamp : @system-clock.Instant
   agent_id : @types.AgentId
-  component_version : UInt64
-  args : Array[String]
+  owner_kind : OwnerKind
+  agent_mode : AgentMode
+  component_revision : UInt64
   env : Array[(String, String)]
-  created_by : @host.AccountId
-  project_id : @host.ProjectId
+  created_by : @types.AccountId
+  environment_id : @host.EnvironmentId
   parent : @types.AgentId?
   component_size : UInt64
   initial_total_linear_memory_size : UInt64
   initial_active_plugins : Array[PluginInstallationDescription]
+  local_agent_config : Array[LocalAgentConfigEntry]
+  original_phantom_id : @types.Uuid?
+  instance_id : @types.Uuid
 }
 #deprecated
 pub fn CreateParameters::equal(Self, Self) -> Bool
@@ -109,8 +407,8 @@ pub fn CreateParameters::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
 pub(all) struct CreateResourceParameters {
-  timestamp : @wall-clock.Datetime
-  resource_id : UInt64
+  timestamp : @system-clock.Instant
+  id : UInt64
   name : String
   owner : String
 }
@@ -123,7 +421,7 @@ pub fn CreateResourceParameters::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
 pub(all) struct DeactivatePluginParameters {
-  timestamp : @wall-clock.Datetime
+  timestamp : @system-clock.Instant
   plugin : PluginInstallationDescription
 }
 #deprecated
@@ -135,8 +433,8 @@ pub fn DeactivatePluginParameters::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
 pub(all) struct DropResourceParameters {
-  timestamp : @wall-clock.Datetime
-  resource_id : UInt64
+  timestamp : @system-clock.Instant
+  id : UInt64
   name : String
   owner : String
 }
@@ -148,33 +446,129 @@ pub fn DropResourceParameters::not_equal(Self, Self) -> Bool
 pub fn DropResourceParameters::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
-pub(all) struct EndAtomicRegionParameters {
-  timestamp : @wall-clock.Datetime
-  begin_index : UInt64
+pub(all) struct DurableInvocationId {
+  anchor : UInt64
+  ordinal : UInt64
 }
 #deprecated
-pub fn EndAtomicRegionParameters::equal(Self, Self) -> Bool
+pub fn DurableInvocationId::equal(Self, Self) -> Bool
 #deprecated
-pub fn EndAtomicRegionParameters::not_equal(Self, Self) -> Bool
+pub fn DurableInvocationId::not_equal(Self, Self) -> Bool
 #deprecated
-pub fn EndAtomicRegionParameters::to_repr(Self) -> @debug.Repr
+pub fn DurableInvocationId::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
-pub(all) struct EndRemoteWriteParameters {
-  timestamp : @wall-clock.Datetime
-  begin_index : UInt64
+pub(all) enum DurableStreamEventSummary {
+  Registered
+  Items(UInt64)
+  End(DurableStreamOutcome)
+  Cancelled
+  SessionResult
+  SessionFinished(DurableStreamOutcome)
+  SessionCancellation
+  SessionExpired
 }
 #deprecated
-pub fn EndRemoteWriteParameters::equal(Self, Self) -> Bool
+pub fn DurableStreamEventSummary::equal(Self, Self) -> Bool
 #deprecated
-pub fn EndRemoteWriteParameters::not_equal(Self, Self) -> Bool
+pub fn DurableStreamEventSummary::not_equal(Self, Self) -> Bool
 #deprecated
-pub fn EndRemoteWriteParameters::to_repr(Self) -> @debug.Repr
+pub fn DurableStreamEventSummary::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum DurableStreamOutcome {
+  SUCCESS
+  ERROR
+}
+#deprecated
+pub fn DurableStreamOutcome::equal(Self, Self) -> Bool
+pub fn DurableStreamOutcome::from(Int32) -> Self
+#deprecated
+pub fn DurableStreamOutcome::not_equal(Self, Self) -> Bool
+pub fn DurableStreamOutcome::ordinal(Self) -> Int32
+#deprecated
+pub fn DurableStreamOutcome::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DurableStreamRecordParameters {
+  timestamp : @system-clock.Instant
+  record : @types.TypedSchemaValue
+}
+#deprecated
+pub fn DurableStreamRecordParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn DurableStreamRecordParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn DurableStreamRecordParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct EndParameters {
+  timestamp : @system-clock.Instant
+  start_index : UInt64
+  response : @types.TypedSchemaValue?
+  forced_commit : Bool
+  span_finished : SpanFinished?
+  span_attributes : SpanAttributes?
+}
+#deprecated
+pub fn EndParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn EndParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn EndParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct EnvironmentPluginGrantId {
+  uuid : @types.Uuid
+}
+#deprecated
+pub fn EnvironmentPluginGrantId::equal(Self, Self) -> Bool
+#deprecated
+pub fn EnvironmentPluginGrantId::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn EnvironmentPluginGrantId::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct EphemeralCannotSuspend {
+  reason : String
+}
+#deprecated
+pub fn EphemeralCannotSuspend::equal(Self, Self) -> Bool
+#deprecated
+pub fn EphemeralCannotSuspend::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn EphemeralCannotSuspend::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct EphemeralFuelExhausted {
+  overdraft_limit : UInt64
+}
+#deprecated
+pub fn EphemeralFuelExhausted::equal(Self, Self) -> Bool
+#deprecated
+pub fn EphemeralFuelExhausted::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn EphemeralFuelExhausted::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct EphemeralSleepTooLong {
+  requested_nanos : UInt64
+  max_nanos : UInt64
+}
+#deprecated
+pub fn EphemeralSleepTooLong::equal(Self, Self) -> Bool
+#deprecated
+pub fn EphemeralSleepTooLong::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn EphemeralSleepTooLong::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
 pub(all) struct ErrorParameters {
-  timestamp : @wall-clock.Datetime
+  timestamp : @system-clock.Instant
+  kind : OplogErrorKind
   error : String
+  retry_from : UInt64
+  retry_policy_state : RetryPolicyState?
 }
 #deprecated
 pub fn ErrorParameters::equal(Self, Self) -> Bool
@@ -182,49 +576,6 @@ pub fn ErrorParameters::equal(Self, Self) -> Bool
 pub fn ErrorParameters::not_equal(Self, Self) -> Bool
 #deprecated
 pub fn ErrorParameters::to_repr(Self) -> @debug.Repr
-
-#derive(Eq, @debug.Debug)
-pub(all) struct ExportedFunctionCompletedParameters {
-  timestamp : @wall-clock.Datetime
-  response : @types.WitValue?
-  consumed_fuel : Int64
-}
-#deprecated
-pub fn ExportedFunctionCompletedParameters::equal(Self, Self) -> Bool
-#deprecated
-pub fn ExportedFunctionCompletedParameters::not_equal(Self, Self) -> Bool
-#deprecated
-pub fn ExportedFunctionCompletedParameters::to_repr(Self) -> @debug.Repr
-
-#derive(Eq, @debug.Debug)
-pub(all) struct ExportedFunctionInvocationParameters {
-  idempotency_key : String
-  function_name : String
-  input : Array[@types.WitValue]?
-}
-#deprecated
-pub fn ExportedFunctionInvocationParameters::equal(Self, Self) -> Bool
-#deprecated
-pub fn ExportedFunctionInvocationParameters::not_equal(Self, Self) -> Bool
-#deprecated
-pub fn ExportedFunctionInvocationParameters::to_repr(Self) -> @debug.Repr
-
-#derive(Eq, @debug.Debug)
-pub(all) struct ExportedFunctionInvokedParameters {
-  timestamp : @wall-clock.Datetime
-  function_name : String
-  request : Array[@types.WitValue]
-  idempotency_key : String
-  trace_id : String
-  trace_states : Array[String]
-  invocation_context : Array[Array[SpanData]]
-}
-#deprecated
-pub fn ExportedFunctionInvokedParameters::equal(Self, Self) -> Bool
-#deprecated
-pub fn ExportedFunctionInvokedParameters::not_equal(Self, Self) -> Bool
-#deprecated
-pub fn ExportedFunctionInvokedParameters::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
 pub(all) struct ExternalSpanData {
@@ -238,10 +589,54 @@ pub fn ExternalSpanData::not_equal(Self, Self) -> Bool
 pub fn ExternalSpanData::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
+pub(all) struct ExternalToolInvocationParameters {
+  idempotency_key : String
+  tool_name : String
+  command_path : Array[String]
+  input : @types.TypedSchemaValue
+  trace_id : String
+  trace_states : Array[String]
+  invocation_context : Array[Array[SpanData]]
+}
+#deprecated
+pub fn ExternalToolInvocationParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn ExternalToolInvocationParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn ExternalToolInvocationParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ExternalToolResultParameters {
+  result : Result[ToolInvocationResult, @types.ToolRpcError]
+}
+#deprecated
+pub fn ExternalToolResultParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn ExternalToolResultParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn ExternalToolResultParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct FailedSnapshotAssistedUpdateDetails {
+  pending_update_index : UInt64
+  source_component_revision : UInt64
+  source_revision_start_index : UInt64
+  snapshot_index : UInt64
+}
+#deprecated
+pub fn FailedSnapshotAssistedUpdateDetails::equal(Self, Self) -> Bool
+#deprecated
+pub fn FailedSnapshotAssistedUpdateDetails::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn FailedSnapshotAssistedUpdateDetails::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
 pub(all) struct FailedUpdateParameters {
-  timestamp : @wall-clock.Datetime
-  target_version : UInt64
+  timestamp : @system-clock.Instant
+  target_revision : UInt64
   details : String?
+  snapshot_assisted_details : FailedSnapshotAssistedUpdateDetails?
+  update_attempt_index : UInt64?
 }
 #deprecated
 pub fn FailedUpdateParameters::equal(Self, Self) -> Bool
@@ -251,23 +646,22 @@ pub fn FailedUpdateParameters::not_equal(Self, Self) -> Bool
 pub fn FailedUpdateParameters::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
-pub(all) struct FinishSpanParameters {
-  timestamp : @wall-clock.Datetime
-  span_id : String
+pub(all) struct FallibleResultParameters {
+  error : String?
 }
 #deprecated
-pub fn FinishSpanParameters::equal(Self, Self) -> Bool
+pub fn FallibleResultParameters::equal(Self, Self) -> Bool
 #deprecated
-pub fn FinishSpanParameters::not_equal(Self, Self) -> Bool
+pub fn FallibleResultParameters::not_equal(Self, Self) -> Bool
 #deprecated
-pub fn FinishSpanParameters::to_repr(Self) -> @debug.Repr
+pub fn FallibleResultParameters::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
 pub(all) struct GetOplog(Int32)
 pub fn GetOplog::drop(Self) -> Unit
 #deprecated
 pub fn GetOplog::equal(Self, Self) -> Bool
-pub fn GetOplog::get_next(Self) -> Array[OplogEntry]?
+pub fn GetOplog::get_next(Self) -> Result[Array[PublicOplogEntry]?, OplogReadError]
 pub fn GetOplog::get_oplog(@types.AgentId, UInt64) -> Self
 #deprecated
 pub fn GetOplog::not_equal(Self, Self) -> Bool
@@ -276,7 +670,7 @@ pub fn GetOplog::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
 pub(all) struct GrowMemoryParameters {
-  timestamp : @wall-clock.Datetime
+  timestamp : @system-clock.Instant
   delta : UInt64
 }
 #deprecated
@@ -287,25 +681,36 @@ pub fn GrowMemoryParameters::not_equal(Self, Self) -> Bool
 pub fn GrowMemoryParameters::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
-pub(all) struct ImportedFunctionInvokedParameters {
-  timestamp : @wall-clock.Datetime
-  function_name : String
-  request : @types.WitValue
-  response : @types.WitValue
-  wrapped_function_type : WrappedFunctionType
+pub(all) struct HostStreamFrameParameters {
+  timestamp : @system-clock.Instant
+  parent_start_index : UInt64
+  kind : HostStreamKind
+  payload : @types.TypedSchemaValue
 }
 #deprecated
-pub fn ImportedFunctionInvokedParameters::equal(Self, Self) -> Bool
+pub fn HostStreamFrameParameters::equal(Self, Self) -> Bool
 #deprecated
-pub fn ImportedFunctionInvokedParameters::not_equal(Self, Self) -> Bool
+pub fn HostStreamFrameParameters::not_equal(Self, Self) -> Bool
 #deprecated
-pub fn ImportedFunctionInvokedParameters::to_repr(Self) -> @debug.Repr
+pub fn HostStreamFrameParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum HostStreamKind {
+  P3_HTTP_REQUEST_BODY
+}
+#deprecated
+pub fn HostStreamKind::equal(Self, Self) -> Bool
+pub fn HostStreamKind::from(Int32) -> Self
+#deprecated
+pub fn HostStreamKind::not_equal(Self, Self) -> Bool
+pub fn HostStreamKind::ordinal(Self) -> Int32
+#deprecated
+pub fn HostStreamKind::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
 pub(all) struct JumpParameters {
-  timestamp : @wall-clock.Datetime
-  start : UInt64
-  end : UInt64
+  timestamp : @system-clock.Instant
+  jump : OplogRegion
 }
 #deprecated
 pub fn JumpParameters::equal(Self, Self) -> Bool
@@ -315,9 +720,32 @@ pub fn JumpParameters::not_equal(Self, Self) -> Bool
 pub fn JumpParameters::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
+pub(all) struct LoadSnapshotParameters {
+  snapshot : SnapshotData
+}
+#deprecated
+pub fn LoadSnapshotParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn LoadSnapshotParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn LoadSnapshotParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct LocalAgentConfigEntry {
+  path : Array[String]
+  value : @types.TypedSchemaValue
+}
+#deprecated
+pub fn LocalAgentConfigEntry::equal(Self, Self) -> Bool
+#deprecated
+pub fn LocalAgentConfigEntry::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn LocalAgentConfigEntry::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
 pub(all) struct LocalSpanData {
   span_id : String
-  start : @wall-clock.Datetime
+  start : @system-clock.Instant
   parent : String?
   linked_context : UInt64?
   attributes : Array[@context.Attribute]
@@ -352,10 +780,11 @@ pub fn LogLevel::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
 pub(all) struct LogParameters {
-  timestamp : @wall-clock.Datetime
+  timestamp : @system-clock.Instant
   level : LogLevel
   context : String
   message : String
+  trace_context : LogTraceContext?
 }
 #deprecated
 pub fn LogParameters::equal(Self, Self) -> Bool
@@ -365,44 +794,82 @@ pub fn LogParameters::not_equal(Self, Self) -> Bool
 pub fn LogParameters::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
+pub(all) struct LogTraceContext {
+  trace_id : String
+  span_id : String
+}
+#deprecated
+pub fn LogTraceContext::equal(Self, Self) -> Bool
+#deprecated
+pub fn LogTraceContext::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn LogTraceContext::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ManualUpdateParameters {
+  target_revision : UInt64
+}
+#deprecated
+pub fn ManualUpdateParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn ManualUpdateParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn ManualUpdateParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
 pub(all) enum OplogEntry {
-  Create(CreateParameters)
-  ImportedFunctionInvoked(ImportedFunctionInvokedParameters)
-  ExportedFunctionInvoked(ExportedFunctionInvokedParameters)
-  ExportedFunctionCompleted(ExportedFunctionCompletedParameters)
-  Suspend(@wall-clock.Datetime)
-  Error(ErrorParameters)
-  NoOp(@wall-clock.Datetime)
+  Create(RawCreateParameters)
+  Start(RawStartParameters)
+  End(RawEndParameters)
+  Cancelled(RawCancelledParameters)
+  AgentInvocationStarted(RawAgentInvocationStartedParameters)
+  AgentInvocationFinished(RawAgentInvocationFinishedParameters)
+  Suspend(Timestamp)
+  Error(RawErrorParameters)
+  RecoverySucceeded(Timestamp)
   Jump(JumpParameters)
-  Interrupted(@wall-clock.Datetime)
-  Exited(@wall-clock.Datetime)
-  ChangeRetryPolicy(ChangeRetryPolicyParameters)
-  BeginAtomicRegion(@wall-clock.Datetime)
-  EndAtomicRegion(EndAtomicRegionParameters)
-  BeginRemoteWrite(@wall-clock.Datetime)
-  EndRemoteWrite(EndRemoteWriteParameters)
-  PendingAgentInvocation(PendingAgentInvocationParameters)
-  PendingUpdate(PendingUpdateParameters)
-  SuccessfulUpdate(SuccessfulUpdateParameters)
+  Interrupted(Timestamp)
+  Exited(Timestamp)
+  PendingAgentInvocation(RawPendingAgentInvocationParameters)
+  PendingUpdate(RawPendingUpdateParameters)
+  SuccessfulUpdate(RawSuccessfulUpdateParameters)
   FailedUpdate(FailedUpdateParameters)
   GrowMemory(GrowMemoryParameters)
-  CreateResource(CreateResourceParameters)
-  DropResource(DropResourceParameters)
+  CreateResource(RawCreateResourceParameters)
+  DropResource(RawDropResourceParameters)
   Log(LogParameters)
-  Restart(@wall-clock.Datetime)
-  ActivatePlugin(ActivatePluginParameters)
-  DeactivatePlugin(DeactivatePluginParameters)
+  Restart(Timestamp)
+  Resumed(Timestamp)
+  ActivatePlugin(RawActivatePluginParameters)
+  DeactivatePlugin(RawDeactivatePluginParameters)
   Revert(RevertParameters)
-  CancelInvocation(CancelInvocationParameters)
-  StartSpan(StartSpanParameters)
-  FinishSpan(FinishSpanParameters)
-  SetSpanAttribute(SetSpanAttributeParameters)
-  ChangePersistenceLevel(ChangePersistenceLevelParameters)
-  BeginRemoteTransaction(BeginRemoteTransactionParameters)
+  CancelPendingInvocation(CancelPendingInvocationParameters)
+  BeginRemoteTransaction(RawBeginRemoteTransactionParameters)
   PreCommitRemoteTransaction(RemoteTransactionParameters)
   PreRollbackRemoteTransaction(RemoteTransactionParameters)
   CommittedRemoteTransaction(RemoteTransactionParameters)
   RolledBackRemoteTransaction(RemoteTransactionParameters)
+  Snapshot(RawSnapshotParameters)
+  OplogProcessorCheckpoint(RawOplogProcessorCheckpointParameters)
+  SetRetryPolicy(SetRetryPolicyParameters)
+  RemoveRetryPolicy(RemoveRetryPolicyParameters)
+  CardEventQueued(CardEventQueuedParameters)
+  CardInstalled(RawCardInstalledParameters)
+  CardInstallFailed(CardInstallFailedParameters)
+  CardRevoked(CardRevokedParameters)
+  CardExpired(CardExpiredParameters)
+  HostStreamFrame(RawHostStreamFrameParameters)
+  ToolAttachmentRead(RawToolAttachmentReadParameters)
+  ToolAttachmentControl(RawToolAttachmentControlParameters)
+  StreamRegistered(RawDurableStreamRecordParameters)
+  StreamItems(RawDurableStreamRecordParameters)
+  StreamEnd(RawDurableStreamRecordParameters)
+  StreamCancel(RawDurableStreamRecordParameters)
+  StreamSession(RawDurableStreamRecordParameters)
+  CompletionDiscarded(RawCompletionDiscardedParameters)
+  CompletionDelivered(RawCompletionDeliveredParameters)
+  SnapshotConfirmed(SnapshotConfirmedParameters)
+  SpanClosed(RawSpanClosedParameters)
 }
 #deprecated
 pub fn OplogEntry::equal(Self, Self) -> Bool
@@ -412,8 +879,86 @@ pub fn OplogEntry::not_equal(Self, Self) -> Bool
 pub fn OplogEntry::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
+pub(all) struct OplogExternalPayload {
+  payload_id : @types.Uuid
+  md5_hash : FixedArray[Byte]
+}
+#deprecated
+pub fn OplogExternalPayload::equal(Self, Self) -> Bool
+#deprecated
+pub fn OplogExternalPayload::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn OplogExternalPayload::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum OplogPayload {
+  Inline(FixedArray[Byte])
+  External(OplogExternalPayload)
+}
+#deprecated
+pub fn OplogPayload::equal(Self, Self) -> Bool
+#deprecated
+pub fn OplogPayload::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn OplogPayload::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct OplogProcessorCheckpointParameters {
+  timestamp : @system-clock.Instant
+  plugin : PluginInstallationDescription
+  target_agent_id : @types.AgentId
+  confirmed_up_to : UInt64
+  sending_up_to : UInt64
+  last_batch_start : UInt64
+}
+#deprecated
+pub fn OplogProcessorCheckpointParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn OplogProcessorCheckpointParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn OplogProcessorCheckpointParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct OplogRegion {
+  start : UInt64
+  end : UInt64
+}
+#deprecated
+pub fn OplogRegion::equal(Self, Self) -> Bool
+#deprecated
+pub fn OplogRegion::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn OplogRegion::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum OwnerKind {
+  COMPONENT_AGENT
+  EPHEMERAL_EXTERNAL_TOOL
+}
+#deprecated
+pub fn OwnerKind::equal(Self, Self) -> Bool
+pub fn OwnerKind::from(Int32) -> Self
+#deprecated
+pub fn OwnerKind::not_equal(Self, Self) -> Bool
+pub fn OwnerKind::ordinal(Self) -> Int32
+#deprecated
+pub fn OwnerKind::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PairState {
+  left : Int32
+  right : Int32
+}
+#deprecated
+pub fn PairState::equal(Self, Self) -> Bool
+#deprecated
+pub fn PairState::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn PairState::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
 pub(all) struct PendingAgentInvocationParameters {
-  timestamp : @wall-clock.Datetime
+  timestamp : @system-clock.Instant
   invocation : AgentInvocation
 }
 #deprecated
@@ -425,9 +970,10 @@ pub fn PendingAgentInvocationParameters::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
 pub(all) struct PendingUpdateParameters {
-  timestamp : @wall-clock.Datetime
-  target_version : UInt64
-  update_description : UpdateDescription
+  timestamp : @system-clock.Instant
+  target_revision : UInt64
+  description : UpdateDescription
+  update_attempt_index : UInt64
 }
 #deprecated
 pub fn PendingUpdateParameters::equal(Self, Self) -> Bool
@@ -438,9 +984,10 @@ pub fn PendingUpdateParameters::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
 pub(all) struct PluginInstallationDescription {
-  installation_id : @types.Uuid
-  name : String
-  version : String
+  environment_plugin_grant_id : EnvironmentPluginGrantId
+  plugin_priority : Int32
+  plugin_name : String
+  plugin_version : String
   parameters : Array[(String, String)]
 }
 #deprecated
@@ -451,8 +998,574 @@ pub fn PluginInstallationDescription::not_equal(Self, Self) -> Bool
 pub fn PluginInstallationDescription::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
+pub(all) struct ProcessOplogEntriesParameters {
+  idempotency_key : String
+}
+#deprecated
+pub fn ProcessOplogEntriesParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn ProcessOplogEntriesParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn ProcessOplogEntriesParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PublicInvocationWalletPin {
+  wallet_token : WalletVersionToken
+  scope_card_id : @types.CardId?
+}
+#deprecated
+pub fn PublicInvocationWalletPin::equal(Self, Self) -> Bool
+#deprecated
+pub fn PublicInvocationWalletPin::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn PublicInvocationWalletPin::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum PublicOplogEntry {
+  Create(CreateParameters)
+  Start(StartParameters)
+  End(EndParameters)
+  Cancelled(CancelledParameters)
+  AgentInvocationStarted(AgentInvocationStartedParameters)
+  AgentInvocationFinished(AgentInvocationFinishedParameters)
+  Suspend(Timestamp)
+  Error(ErrorParameters)
+  RecoverySucceeded(Timestamp)
+  Jump(JumpParameters)
+  Interrupted(Timestamp)
+  Exited(Timestamp)
+  PendingAgentInvocation(PendingAgentInvocationParameters)
+  PendingUpdate(PendingUpdateParameters)
+  SuccessfulUpdate(SuccessfulUpdateParameters)
+  FailedUpdate(FailedUpdateParameters)
+  GrowMemory(GrowMemoryParameters)
+  CreateResource(CreateResourceParameters)
+  DropResource(DropResourceParameters)
+  Log(LogParameters)
+  Restart(Timestamp)
+  Resumed(Timestamp)
+  ActivatePlugin(ActivatePluginParameters)
+  DeactivatePlugin(DeactivatePluginParameters)
+  Revert(RevertParameters)
+  CancelPendingInvocation(CancelPendingInvocationParameters)
+  BeginRemoteTransaction(BeginRemoteTransactionParameters)
+  PreCommitRemoteTransaction(RemoteTransactionParameters)
+  PreRollbackRemoteTransaction(RemoteTransactionParameters)
+  CommittedRemoteTransaction(RemoteTransactionParameters)
+  RolledBackRemoteTransaction(RemoteTransactionParameters)
+  Snapshot(SnapshotParameters)
+  OplogProcessorCheckpoint(OplogProcessorCheckpointParameters)
+  SetRetryPolicy(SetRetryPolicyParameters)
+  RemoveRetryPolicy(RemoveRetryPolicyParameters)
+  CardEventQueued(CardEventQueuedParameters)
+  CardInstalled(CardInstalledParameters)
+  CardInstallFailed(CardInstallFailedParameters)
+  CardRevoked(CardRevokedParameters)
+  CardExpired(CardExpiredParameters)
+  HostStreamFrame(HostStreamFrameParameters)
+  ToolAttachmentRead(ToolAttachmentReadParameters)
+  ToolAttachmentControl(ToolAttachmentControlParameters)
+  StreamRegistered(DurableStreamRecordParameters)
+  StreamItems(DurableStreamRecordParameters)
+  StreamEnd(DurableStreamRecordParameters)
+  StreamCancel(DurableStreamRecordParameters)
+  StreamSession(DurableStreamRecordParameters)
+  CompletionDiscarded(CompletionDiscardedParameters)
+  CompletionDelivered(CompletionDeliveredParameters)
+  SnapshotConfirmed(SnapshotConfirmedParameters)
+  SpanClosed(SpanClosedParameters)
+}
+#deprecated
+pub fn PublicOplogEntry::equal(Self, Self) -> Bool
+#deprecated
+pub fn PublicOplogEntry::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn PublicOplogEntry::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum QueuedCardEvent {
+  Install(QueuedCardEventInstall)
+  Revoke(QueuedCardEventRevoke)
+}
+#deprecated
+pub fn QueuedCardEvent::equal(Self, Self) -> Bool
+#deprecated
+pub fn QueuedCardEvent::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn QueuedCardEvent::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct QueuedCardEventInstall {
+  card_id : @types.CardId
+}
+#deprecated
+pub fn QueuedCardEventInstall::equal(Self, Self) -> Bool
+#deprecated
+pub fn QueuedCardEventInstall::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn QueuedCardEventInstall::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct QueuedCardEventRevoke {
+  card_id : @types.CardId
+}
+#deprecated
+pub fn QueuedCardEventRevoke::equal(Self, Self) -> Bool
+#deprecated
+pub fn QueuedCardEventRevoke::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn QueuedCardEventRevoke::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RawActivatePluginParameters {
+  timestamp : @system-clock.Instant
+  plugin_grant_id : EnvironmentPluginGrantId
+}
+#deprecated
+pub fn RawActivatePluginParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn RawActivatePluginParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn RawActivatePluginParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RawAgentInvocationFinishedParameters {
+  timestamp : @system-clock.Instant
+  result : OplogPayload
+  method_name : String?
+  consumed_fuel : Int64
+  component_revision : UInt64
+}
+#deprecated
+pub fn RawAgentInvocationFinishedParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn RawAgentInvocationFinishedParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn RawAgentInvocationFinishedParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RawAgentInvocationStartedParameters {
+  timestamp : @system-clock.Instant
+  idempotency_key : String
+  payload : OplogPayload
+  trace_id : String
+  trace_states : Array[String]
+  invocation_context : Array[SpanData]
+  wallet_pin : RawInvocationWalletPin
+}
+#deprecated
+pub fn RawAgentInvocationStartedParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn RawAgentInvocationStartedParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn RawAgentInvocationStartedParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RawBeginRemoteTransactionParameters {
+  timestamp : @system-clock.Instant
+  transaction_id : String
+  original_begin_index : UInt64
+}
+#deprecated
+pub fn RawBeginRemoteTransactionParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn RawBeginRemoteTransactionParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn RawBeginRemoteTransactionParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RawCancelledParameters {
+  timestamp : @system-clock.Instant
+  start_index : UInt64
+  partial : OplogPayload?
+  span_finished : SpanFinished?
+}
+#deprecated
+pub fn RawCancelledParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn RawCancelledParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn RawCancelledParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RawCardInstalledParameters {
+  timestamp : @system-clock.Instant
+  queued_event_index : UInt64?
+  card : FixedArray[Byte]
+  wallet_generation : UInt64
+}
+#deprecated
+pub fn RawCardInstalledParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn RawCardInstalledParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn RawCardInstalledParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RawCompletionDeliveredParameters {
+  timestamp : @system-clock.Instant
+  start_index : UInt64
+}
+#deprecated
+pub fn RawCompletionDeliveredParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn RawCompletionDeliveredParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn RawCompletionDeliveredParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RawCompletionDiscardedParameters {
+  timestamp : @system-clock.Instant
+  start_index : UInt64
+}
+#deprecated
+pub fn RawCompletionDiscardedParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn RawCompletionDiscardedParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn RawCompletionDiscardedParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RawCreateParameters {
+  timestamp : @system-clock.Instant
+  agent_id : @types.AgentId
+  owner_kind : OwnerKind
+  agent_mode : AgentMode
+  component_revision : UInt64
+  env : Array[(String, String)]
+  environment_id : @host.EnvironmentId
+  created_by : @types.AccountId
+  parent : @types.AgentId?
+  component_size : UInt64
+  initial_total_linear_memory_size : UInt64
+  initial_active_plugins : Array[EnvironmentPluginGrantId]
+  local_agent_config : Array[RawLocalAgentConfigEntry]
+  original_phantom_id : @types.Uuid?
+  instance_id : @types.Uuid
+}
+#deprecated
+pub fn RawCreateParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn RawCreateParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn RawCreateParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RawCreateResourceParameters {
+  timestamp : @system-clock.Instant
+  id : UInt64
+  resource_type_id : ResourceTypeId
+}
+#deprecated
+pub fn RawCreateResourceParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn RawCreateResourceParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn RawCreateResourceParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RawDeactivatePluginParameters {
+  timestamp : @system-clock.Instant
+  plugin_grant_id : EnvironmentPluginGrantId
+}
+#deprecated
+pub fn RawDeactivatePluginParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn RawDeactivatePluginParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn RawDeactivatePluginParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RawDropResourceParameters {
+  timestamp : @system-clock.Instant
+  id : UInt64
+  resource_type_id : ResourceTypeId
+}
+#deprecated
+pub fn RawDropResourceParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn RawDropResourceParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn RawDropResourceParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RawDurableStreamRecordParameters {
+  timestamp : @system-clock.Instant
+  record : OplogPayload
+  summary : DurableStreamEventSummary?
+}
+#deprecated
+pub fn RawDurableStreamRecordParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn RawDurableStreamRecordParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn RawDurableStreamRecordParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RawEndParameters {
+  timestamp : @system-clock.Instant
+  start_index : UInt64
+  response : OplogPayload?
+  forced_commit : Bool
+  span_finished : SpanFinished?
+  span_attributes : SpanAttributes?
+}
+#deprecated
+pub fn RawEndParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn RawEndParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn RawEndParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RawErrorParameters {
+  timestamp : @system-clock.Instant
+  kind : OplogErrorKind
+  error : WorkerError
+  retry_from : UInt64
+  retry_policy_state : RetryPolicyState?
+}
+#deprecated
+pub fn RawErrorParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn RawErrorParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn RawErrorParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RawHostStreamFrameParameters {
+  timestamp : @system-clock.Instant
+  parent_start_index : UInt64
+  kind : HostStreamKind
+  payload : OplogPayload
+}
+#deprecated
+pub fn RawHostStreamFrameParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn RawHostStreamFrameParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn RawHostStreamFrameParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RawInvocationWalletPin {
+  wallet_token : WalletVersionToken
+  pinned_card_ids : Array[@types.CardId]
+  scope_card_id : @types.CardId?
+}
+#deprecated
+pub fn RawInvocationWalletPin::equal(Self, Self) -> Bool
+#deprecated
+pub fn RawInvocationWalletPin::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn RawInvocationWalletPin::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RawLocalAgentConfigEntry {
+  path : Array[String]
+  value : @types.SchemaValueTree
+}
+#deprecated
+pub fn RawLocalAgentConfigEntry::equal(Self, Self) -> Bool
+#deprecated
+pub fn RawLocalAgentConfigEntry::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn RawLocalAgentConfigEntry::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RawOplogProcessorCheckpointParameters {
+  timestamp : @system-clock.Instant
+  plugin_grant_id : EnvironmentPluginGrantId
+  target_agent_id : @types.AgentId
+  confirmed_up_to : UInt64
+  sending_up_to : UInt64
+  last_batch_start : UInt64
+}
+#deprecated
+pub fn RawOplogProcessorCheckpointParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn RawOplogProcessorCheckpointParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn RawOplogProcessorCheckpointParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RawPendingAgentInvocationParameters {
+  timestamp : @system-clock.Instant
+  idempotency_key : String
+  payload : OplogPayload
+  trace_id : String
+  trace_states : Array[String]
+  invocation_context : Array[SpanData]
+}
+#deprecated
+pub fn RawPendingAgentInvocationParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn RawPendingAgentInvocationParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn RawPendingAgentInvocationParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RawPendingUpdateParameters {
+  timestamp : @system-clock.Instant
+  description : RawUpdateDescription
+  update_attempt_index : UInt64?
+}
+#deprecated
+pub fn RawPendingUpdateParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn RawPendingUpdateParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn RawPendingUpdateParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RawSnapshotAssistedAutomaticUpdate {
+  target_revision : UInt64
+  source_component_revision : UInt64
+  source_revision_start_index : UInt64
+  snapshot_index : UInt64
+  snapshot_revision : UInt64
+  filesystem_snapshot : String?
+}
+#deprecated
+pub fn RawSnapshotAssistedAutomaticUpdate::equal(Self, Self) -> Bool
+#deprecated
+pub fn RawSnapshotAssistedAutomaticUpdate::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn RawSnapshotAssistedAutomaticUpdate::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RawSnapshotBasedUpdate {
+  target_revision : UInt64
+  payload : OplogPayload
+  mime_type : String
+  filesystem_snapshot : String?
+}
+#deprecated
+pub fn RawSnapshotBasedUpdate::equal(Self, Self) -> Bool
+#deprecated
+pub fn RawSnapshotBasedUpdate::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn RawSnapshotBasedUpdate::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RawSnapshotParameters {
+  timestamp : @system-clock.Instant
+  data : OplogPayload
+  mime_type : String
+  active_cards : Array[FixedArray[Byte]]
+  wallet_generation : UInt64
+  filesystem_snapshot : String?
+}
+#deprecated
+pub fn RawSnapshotParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn RawSnapshotParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn RawSnapshotParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RawSpanClosedParameters {
+  timestamp : @system-clock.Instant
+  entity_parent_start_index : UInt64?
+  resource_start_index : UInt64?
+  span_finished : SpanFinished
+}
+#deprecated
+pub fn RawSpanClosedParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn RawSpanClosedParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn RawSpanClosedParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RawStartParameters {
+  timestamp : @system-clock.Instant
+  parent_start_index : UInt64?
+  function_name : String
+  invocation_id : DurableInvocationId?
+  observational_owner : UInt64?
+  request : OplogPayload?
+  durable_function_type : WrappedFunctionType
+  span_started : SpanStarted?
+  denial : String?
+}
+#deprecated
+pub fn RawStartParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn RawStartParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn RawStartParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RawSuccessfulUpdateParameters {
+  timestamp : @system-clock.Instant
+  target_revision : UInt64
+  new_component_size : UInt64
+  new_active_plugins : Array[EnvironmentPluginGrantId]
+  snapshot_assisted_details : SnapshotAssistedUpdateDetails?
+}
+#deprecated
+pub fn RawSuccessfulUpdateParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn RawSuccessfulUpdateParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn RawSuccessfulUpdateParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RawToolAttachmentControlParameters {
+  timestamp : @system-clock.Instant
+  entity_parent_start_index : UInt64?
+  attachment : @types.TypedSchemaValue
+  transition : @types.TypedSchemaValue
+}
+#deprecated
+pub fn RawToolAttachmentControlParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn RawToolAttachmentControlParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn RawToolAttachmentControlParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RawToolAttachmentReadParameters {
+  timestamp : @system-clock.Instant
+  entity_parent_start_index : UInt64?
+  observation : @types.TypedSchemaValue
+  payload : OplogPayload?
+}
+#deprecated
+pub fn RawToolAttachmentReadParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn RawToolAttachmentReadParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn RawToolAttachmentReadParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum RawUpdateDescription {
+  Automatic(UInt64)
+  SnapshotAssistedAutomatic(RawSnapshotAssistedAutomaticUpdate)
+  SnapshotBased(RawSnapshotBasedUpdate)
+}
+#deprecated
+pub fn RawUpdateDescription::equal(Self, Self) -> Bool
+#deprecated
+pub fn RawUpdateDescription::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn RawUpdateDescription::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ReadOnlyViolation {
+  method_ : String
+  host_function : String
+}
+#deprecated
+pub fn ReadOnlyViolation::equal(Self, Self) -> Bool
+#deprecated
+pub fn ReadOnlyViolation::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn ReadOnlyViolation::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
 pub(all) struct RemoteTransactionParameters {
-  timestamp : @wall-clock.Datetime
+  timestamp : @system-clock.Instant
   begin_index : UInt64
 }
 #deprecated
@@ -463,10 +1576,44 @@ pub fn RemoteTransactionParameters::not_equal(Self, Self) -> Bool
 pub fn RemoteTransactionParameters::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
+pub(all) struct RemoveRetryPolicyParameters {
+  timestamp : @system-clock.Instant
+  name : String
+}
+#deprecated
+pub fn RemoveRetryPolicyParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn RemoveRetryPolicyParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn RemoveRetryPolicyParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ResourceTypeId {
+  name : String
+  owner : String
+}
+#deprecated
+pub fn ResourceTypeId::equal(Self, Self) -> Bool
+#deprecated
+pub fn ResourceTypeId::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn ResourceTypeId::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RetryPolicyState {
+  nodes : Array[StateNode]
+}
+#deprecated
+pub fn RetryPolicyState::equal(Self, Self) -> Bool
+#deprecated
+pub fn RetryPolicyState::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn RetryPolicyState::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
 pub(all) struct RevertParameters {
-  timestamp : @wall-clock.Datetime
-  start : UInt64
-  end : UInt64
+  timestamp : @system-clock.Instant
+  dropped_region : OplogRegion
 }
 #deprecated
 pub fn RevertParameters::equal(Self, Self) -> Bool
@@ -476,11 +1623,22 @@ pub fn RevertParameters::not_equal(Self, Self) -> Bool
 pub fn RevertParameters::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
+pub(all) struct SaveSnapshotResultParameters {
+  snapshot : SnapshotData
+}
+#deprecated
+pub fn SaveSnapshotResultParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn SaveSnapshotResultParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn SaveSnapshotResultParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
 pub(all) struct SearchOplog(Int32)
 pub fn SearchOplog::drop(Self) -> Unit
 #deprecated
 pub fn SearchOplog::equal(Self, Self) -> Bool
-pub fn SearchOplog::get_next(Self) -> Array[(UInt64, OplogEntry)]?
+pub fn SearchOplog::get_next(Self) -> Result[Array[(UInt64, PublicOplogEntry)]?, OplogReadError]
 #deprecated
 pub fn SearchOplog::not_equal(Self, Self) -> Bool
 pub fn SearchOplog::search_oplog(@types.AgentId, String) -> Self
@@ -488,18 +1646,105 @@ pub fn SearchOplog::search_oplog(@types.AgentId, String) -> Self
 pub fn SearchOplog::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
-pub(all) struct SetSpanAttributeParameters {
-  timestamp : @wall-clock.Datetime
-  span_id : String
-  key : String
-  value : @context.AttributeValue
+pub(all) struct SetRetryPolicyParameters {
+  timestamp : @system-clock.Instant
+  policy : @retry.NamedRetryPolicy
 }
 #deprecated
-pub fn SetSpanAttributeParameters::equal(Self, Self) -> Bool
+pub fn SetRetryPolicyParameters::equal(Self, Self) -> Bool
 #deprecated
-pub fn SetSpanAttributeParameters::not_equal(Self, Self) -> Bool
+pub fn SetRetryPolicyParameters::not_equal(Self, Self) -> Bool
 #deprecated
-pub fn SetSpanAttributeParameters::to_repr(Self) -> @debug.Repr
+pub fn SetRetryPolicyParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SnapshotAssistedUpdateDetails {
+  pending_update_index : UInt64
+  source_component_revision : UInt64
+  source_revision_start_index : UInt64
+  snapshot_index : UInt64
+}
+#deprecated
+pub fn SnapshotAssistedUpdateDetails::equal(Self, Self) -> Bool
+#deprecated
+pub fn SnapshotAssistedUpdateDetails::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn SnapshotAssistedUpdateDetails::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SnapshotBasedUpdateParameters {
+  payload : FixedArray[Byte]
+  mime_type : String
+  filesystem_snapshot : String?
+}
+#deprecated
+pub fn SnapshotBasedUpdateParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn SnapshotBasedUpdateParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn SnapshotBasedUpdateParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SnapshotConfirmedParameters {
+  timestamp : @system-clock.Instant
+  filesystem_snapshot : String
+}
+#deprecated
+pub fn SnapshotConfirmedParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn SnapshotConfirmedParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn SnapshotConfirmedParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SnapshotData {
+  data : FixedArray[Byte]
+  mime_type : String
+}
+#deprecated
+pub fn SnapshotData::equal(Self, Self) -> Bool
+#deprecated
+pub fn SnapshotData::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn SnapshotData::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SnapshotParameters {
+  timestamp : @system-clock.Instant
+  data : SnapshotData
+  filesystem_snapshot : String?
+}
+#deprecated
+pub fn SnapshotParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn SnapshotParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn SnapshotParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SpanAttributes {
+  span_id : String
+  attributes : Array[@context.Attribute]
+}
+#deprecated
+pub fn SpanAttributes::equal(Self, Self) -> Bool
+#deprecated
+pub fn SpanAttributes::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn SpanAttributes::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SpanClosedParameters {
+  timestamp : @system-clock.Instant
+  resource_start_index : UInt64?
+  span_finished : SpanFinished
+}
+#deprecated
+pub fn SpanClosedParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn SpanClosedParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn SpanClosedParameters::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
 pub(all) enum SpanData {
@@ -514,26 +1759,123 @@ pub fn SpanData::not_equal(Self, Self) -> Bool
 pub fn SpanData::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
-pub(all) struct StartSpanParameters {
-  timestamp : @wall-clock.Datetime
+pub(all) struct SpanFinished {
   span_id : String
-  parent : String?
-  linked_context : String?
-  attributes : Array[@context.Attribute]
+  finished_at : @system-clock.Instant
+  outcome : SpanOutcome
 }
 #deprecated
-pub fn StartSpanParameters::equal(Self, Self) -> Bool
+pub fn SpanFinished::equal(Self, Self) -> Bool
 #deprecated
-pub fn StartSpanParameters::not_equal(Self, Self) -> Bool
+pub fn SpanFinished::not_equal(Self, Self) -> Bool
 #deprecated
-pub fn StartSpanParameters::to_repr(Self) -> @debug.Repr
+pub fn SpanFinished::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SpanKind {
+  INTERNAL
+  CLIENT
+  SERVER
+}
+#deprecated
+pub fn SpanKind::equal(Self, Self) -> Bool
+pub fn SpanKind::from(Int32) -> Self
+#deprecated
+pub fn SpanKind::not_equal(Self, Self) -> Bool
+pub fn SpanKind::ordinal(Self) -> Int32
+#deprecated
+pub fn SpanKind::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SpanLink {
+  trace_id : String
+  span_id : String
+  trace_states : Array[String]
+}
+#deprecated
+pub fn SpanLink::equal(Self, Self) -> Bool
+#deprecated
+pub fn SpanLink::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn SpanLink::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SpanOutcome {
+  COMPLETED
+  FAILED
+  CANCELLED
+  ABANDONED
+  DENIED
+}
+#deprecated
+pub fn SpanOutcome::equal(Self, Self) -> Bool
+pub fn SpanOutcome::from(Int32) -> Self
+#deprecated
+pub fn SpanOutcome::not_equal(Self, Self) -> Bool
+pub fn SpanOutcome::ordinal(Self) -> Int32
+#deprecated
+pub fn SpanOutcome::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SpanStarted {
+  span_id : String
+  trace_id : String
+  trace_states : Array[String]
+  parent_span_id : String?
+  links : Array[SpanLink]
+  started_at : @system-clock.Instant
+  attributes : Array[@context.Attribute]
+  kind : SpanKind
+}
+#deprecated
+pub fn SpanStarted::equal(Self, Self) -> Bool
+#deprecated
+pub fn SpanStarted::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn SpanStarted::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct StartParameters {
+  timestamp : @system-clock.Instant
+  parent_start_index : UInt64?
+  function_name : String
+  invocation_id : DurableInvocationId?
+  observational_owner : UInt64?
+  request : @types.TypedSchemaValue?
+  durable_function_type : WrappedFunctionType
+  span_started : SpanStarted?
+  denial : String?
+}
+#deprecated
+pub fn StartParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn StartParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn StartParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum StateNode {
+  Counter(UInt32)
+  Terminal
+  Wrapper(Int32)
+  CountBox(CountBoxState)
+  AndThen(AndThenState)
+  Pair(PairState)
+}
+#deprecated
+pub fn StateNode::equal(Self, Self) -> Bool
+#deprecated
+pub fn StateNode::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn StateNode::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
 pub(all) struct SuccessfulUpdateParameters {
-  timestamp : @wall-clock.Datetime
-  target_version : UInt64
+  timestamp : @system-clock.Instant
+  target_revision : UInt64
   new_component_size : UInt64
   new_active_plugins : Array[PluginInstallationDescription]
+  snapshot_assisted_details : SnapshotAssistedUpdateDetails?
 }
 #deprecated
 pub fn SuccessfulUpdateParameters::equal(Self, Self) -> Bool
@@ -543,9 +1885,58 @@ pub fn SuccessfulUpdateParameters::not_equal(Self, Self) -> Bool
 pub fn SuccessfulUpdateParameters::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
+pub(all) struct Timestamp {
+  timestamp : @system-clock.Instant
+}
+#deprecated
+pub fn Timestamp::equal(Self, Self) -> Bool
+#deprecated
+pub fn Timestamp::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn Timestamp::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ToolAttachmentControlParameters {
+  timestamp : @system-clock.Instant
+  attachment : @types.TypedSchemaValue
+  transition : @types.TypedSchemaValue
+}
+#deprecated
+pub fn ToolAttachmentControlParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn ToolAttachmentControlParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn ToolAttachmentControlParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ToolAttachmentReadParameters {
+  timestamp : @system-clock.Instant
+  observation : @types.TypedSchemaValue
+  payload : FixedArray[Byte]?
+}
+#deprecated
+pub fn ToolAttachmentReadParameters::equal(Self, Self) -> Bool
+#deprecated
+pub fn ToolAttachmentReadParameters::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn ToolAttachmentReadParameters::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ToolInvocationResult {
+  result : @types.TypedSchemaValue?
+}
+#deprecated
+pub fn ToolInvocationResult::equal(Self, Self) -> Bool
+#deprecated
+pub fn ToolInvocationResult::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn ToolInvocationResult::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
 pub(all) enum UpdateDescription {
   AutoUpdate
-  SnapshotBased(FixedArray[Byte])
+  SnapshotAssistedAutomatic
+  SnapshotBased(SnapshotBasedUpdateParameters)
 }
 #deprecated
 pub fn UpdateDescription::equal(Self, Self) -> Bool
@@ -555,13 +1946,23 @@ pub fn UpdateDescription::not_equal(Self, Self) -> Bool
 pub fn UpdateDescription::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
+pub(all) struct WalletVersionToken {
+  wallet_id_hash : FixedArray[Byte]
+  generation : UInt64
+}
+#deprecated
+pub fn WalletVersionToken::equal(Self, Self) -> Bool
+#deprecated
+pub fn WalletVersionToken::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn WalletVersionToken::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
 pub(all) enum WrappedFunctionType {
   ReadLocal
   WriteLocal
   ReadRemote
   WriteRemote
-  WriteRemoteBatched(UInt64?)
-  WriteRemoteTransaction(UInt64?)
 }
 #deprecated
 pub fn WrappedFunctionType::equal(Self, Self) -> Bool

@@ -1,0 +1,17 @@
+// Generated file, DON'T EDIT IT
+package "moonbit-community/golem_demo/interface/golem/permissions/derive"
+
+// Values
+pub fn derive_(@moonbit-community/golem_demo/interface/golem/core/types.PermissionCard, Array[@moonbit-community/golem_demo/interface/golem/permissions/types.PatternGrant], Array[@moonbit-community/golem_demo/interface/golem/permissions/types.PatternGrant], Array[@moonbit-community/golem_demo/interface/golem/permissions/types.PatternGrant], Array[@moonbit-community/golem_demo/interface/golem/permissions/types.PatternGrant], @moonbit-community/golem_demo/interface/golem/permissions/types.Duration?) -> Result[@moonbit-community/golem_demo/interface/golem/permissions/types.PersistentCard, @moonbit-community/golem_demo/interface/golem/permissions/types.PermissionError]
+
+pub fn derive_from_wallet(Array[@moonbit-community/golem_demo/interface/golem/permissions/types.PatternGrant], Array[@moonbit-community/golem_demo/interface/golem/permissions/types.PatternGrant], Array[@moonbit-community/golem_demo/interface/golem/permissions/types.PatternGrant], Array[@moonbit-community/golem_demo/interface/golem/permissions/types.PatternGrant], @moonbit-community/golem_demo/interface/golem/permissions/types.Duration?) -> Result[@moonbit-community/golem_demo/interface/golem/permissions/types.PersistentCard, @moonbit-community/golem_demo/interface/golem/permissions/types.PermissionError]
+
+pub fn derive_scope(Array[@moonbit-community/golem_demo/interface/golem/core/types.PermissionCard], Array[@moonbit-community/golem_demo/interface/golem/permissions/types.PatternGrant], Array[@moonbit-community/golem_demo/interface/golem/permissions/types.PatternGrant], Array[@moonbit-community/golem_demo/interface/golem/permissions/types.PatternGrant], Array[@moonbit-community/golem_demo/interface/golem/permissions/types.PatternGrant]) -> Result[@moonbit-community/golem_demo/interface/golem/core/types.PermissionCard, @moonbit-community/golem_demo/interface/golem/permissions/types.PermissionError]
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

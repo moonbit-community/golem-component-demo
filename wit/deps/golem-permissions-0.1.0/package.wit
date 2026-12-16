@@ -1,0 +1,205 @@
+package golem:permissions@0.1.0;
+
+/// The permission-card resource's shared data model and inspection operations.
+///
+/// The `permission-card` capability itself is defined as a bare resource in
+/// `golem:core/types` so that it can travel inside a `schema-value-tree` as an
+/// opaque, unforgeable handle. This interface exposes only safe inspection
+/// operations over that handle plus the records and variants the other
+/// permissions interfaces reference. Components that only need to *hold and
+/// pass* cards — most tools and middleware — import only this interface.
+interface types {
+  use golem:core/types@2.0.0.{permission-card, card-id, agent-id, uuid};
+
+  record timestamp {
+    seconds: s64,
+    nanoseconds: u32,
+  }
+
+  /// ISO-8601 duration string (e.g. `"P30D"` for 30 days).
+  record duration {
+    iso-8601: string,
+  }
+
+  variant holder {
+    account(uuid),
+    app(uuid),
+    agent(agent-id),
+  }
+
+  record pattern-grant {
+    class: string,
+    owner: string,
+    recipient: string,
+    verb: string,
+    resource-id: string,
+  }
+
+  record card-view {
+    lower-positive: list<pattern-grant>,
+    lower-negative: list<pattern-grant>,
+    upper-positive: list<pattern-grant>,
+    upper-negative: list<pattern-grant>,
+  }
+
+  record wallet-version-token {
+    /// 32 bytes — BLAKE3 of (holder-kind, holder-id).
+    wallet-id-hash: list<u8>,
+    generation: u64,
+  }
+
+  variant permission-error {
+    not-permitted(string),
+    lower-bound-too-broad(string),
+    upper-bound-too-broad(string),
+    wallet-multi-source-required(string),
+    card-revoked(string),
+    card-expired(string),
+    install-recipient-mismatch(string),
+    unknown-resource-class(string),
+    invalid-pattern(string),
+    invalid-verb(string),
+    invalid-owner(string),
+    invalid-recipient(string),
+  }
+
+  /// A persistent derivation result, labelled with its kind.
+  variant persistent-card {
+    concrete(permission-card),
+    template(permission-card),
+  }
+
+  /// A card in the caller's wallet, labelled with its kind.
+  variant wallet-card {
+    /// A concrete card: every grant names concrete owners and resources.
+    concrete(permission-card),
+    /// A template card: its grants may contain slot variables (`?agent`,
+    /// `?env`, ...), which resolve for each holder.
+    template(permission-card),
+    /// The scope card lent to the current invocation. It can be inspected
+    /// and attached to awaited calls, and is retired at the end of the
+    /// invocation.
+    scope(permission-card),
+  }
+
+  /// --- Card inspection ---
+  /// Free functions on a borrowed handle, because the resource itself is
+  /// bare in core (matching secret/quota-token).
+  /// Stable identifier of this card.
+  id: func(c: borrow<permission-card>) -> card-id;
+
+  /// Parent card identifiers in the derivation DAG.
+  parents: func(c: borrow<permission-card>) -> list<card-id>;
+
+  /// Expiry timestamp, if the card has a bounded lifespan. For a scope card,
+  /// the earliest expiry of its root cards.
+  expires-at: func(c: borrow<permission-card>) -> option<timestamp>;
+}
+
+/// Derivation of new permission cards from an existing card or from the
+/// caller's wallet.
+///
+/// Derivation narrows authority: a child card's lattice is bounded by its
+/// parent's lattice. The caller specifies which lower-positive and
+/// upper-positive grants to retain and which lower-negative and
+/// upper-negative grants to add, plus an optional lifespan.
+///
+/// Persistent derivation returns a template if any requested grant contains
+/// an owner slot variable (`?agent`, `?env`, ...), otherwise a concrete card.
+/// Resource-ID slots are not supported and return `invalid-pattern`. Slots
+/// name the eventual holder, not the caller. Every possible instantiation
+/// must be bounded by the parent. A template parent in the caller's wallet
+/// is resolved for the caller before validation.
+interface derive {
+  use golem:core/types@2.0.0.{permission-card};
+  use types.{pattern-grant, permission-error, duration, persistent-card};
+
+  /// Derive a child card from `parent`, narrowing the grant lattice.
+  ///
+  /// A template parent (one whose grants carry slot variables) must be in
+  /// the caller's wallet and is resolved against the caller's identity.
+  /// Only its grants addressed to the caller can be retained.
+  derive: func(parent: borrow<permission-card>, lower-positive-to-retain: list<pattern-grant>, lower-negative-to-add: list<pattern-grant>, upper-positive-to-retain: list<pattern-grant>, upper-negative-to-add: list<pattern-grant>, lifespan: option<duration>) -> result<persistent-card, permission-error>;
+
+  /// Derive a card directly from the caller's wallet.
+  derive-from-wallet: func(lower-positive: list<pattern-grant>, lower-negative: list<pattern-grant>, upper-positive: list<pattern-grant>, upper-negative: list<pattern-grant>, lifespan: option<duration>) -> result<persistent-card, permission-error>;
+
+  /// Derive an invocation-local card from one or more persistent or scope
+  /// parents. Scope cards are attenuated in-memory and are never persisted.
+  /// Requested grants must be concrete; slots return `invalid-pattern`.
+  derive-scope: func(parents: list<borrow<permission-card>>, lower-positive: list<pattern-grant>, lower-negative: list<pattern-grant>, upper-positive: list<pattern-grant>, upper-negative: list<pattern-grant>) -> result<permission-card, permission-error>;
+}
+
+/// Read-only inspection of a permission card's full grant lattice.
+///
+/// Returns the four quadrants of the card's bound lattice
+/// (lower/upper × positive/negative) as a `card-view`. Importing this
+/// interface grants no authority to mutate or derive cards.
+interface inspect {
+  use golem:core/types@2.0.0.{permission-card};
+  use types.{card-view, permission-error};
+
+  /// Return the card's complete grant lattice.
+  inspect-card: func(c: borrow<permission-card>) -> result<card-view, permission-error>;
+}
+
+/// Introspection of the permission kernel's registered resource classes and
+/// verbs, and validation of individual grants against the kernel's schema.
+interface kernel-introspection {
+  use types.{pattern-grant, permission-error};
+
+  record kernel-module {
+    class-name: string,
+    verbs: list<string>,
+  }
+
+  /// List every resource class the kernel knows about, with their
+  /// permitted verbs.
+  list-modules: func() -> list<kernel-module>;
+
+  /// Validate that `g` references a known class, owner, recipient, verb,
+  /// and resource-id pattern accepted by the kernel.
+  validate-grant: func(g: pattern-grant) -> result<_, permission-error>;
+}
+
+/// Revocation of a permission card and its derivation DAG subtree.
+///
+/// `revoke-card` consumes the owned handle (the receiving component's
+/// resource-table entry is deleted); the stored card is walked via the card
+/// store's DAG descendant index. Returns the cut-subtree size.
+interface revoke {
+  use golem:core/types@2.0.0.{permission-card};
+  use types.{permission-error};
+
+  /// Revoke `c` and every card transitively derived from it.
+  /// Consumes the owned handle.
+  revoke-card: func(c: permission-card) -> result<u32, permission-error>;
+}
+
+/// Wallet operations: enumerate the caller's installed cards, query the
+/// wallet's version token, and install a card onto a target holder.
+interface wallet {
+  use golem:core/types@2.0.0.{permission-card};
+  use types.{permission-error, wallet-version-token, holder, wallet-card};
+
+  /// All permission cards currently installed in the caller's wallet, each
+  /// labelled with its kind.
+  ///
+  /// During an invocation that received a scope card, the list also
+  /// contains that scope card, as a `scope` entry, if the caller holds
+  /// `card:inspect`. Without `card:inspect` the scope card is sealed: it
+  /// still authorizes the invocation but is not listed.
+  self-wallet: func() -> list<wallet-card>;
+
+  /// Version token for the caller's wallet, changed whenever the set of
+  /// installed cards changes.
+  self-version: func() -> wallet-version-token;
+
+  /// Install `card` onto `target`. Returns unit on success.
+  ///
+  /// Only agent targets are currently supported. Account and application
+  /// targets return `not-permitted("install-card currently supports only
+  /// agent targets")` before any wallet or oplog mutation.
+  install-card: func(card: permission-card, target: holder) -> result<_, permission-error>;
+}
+

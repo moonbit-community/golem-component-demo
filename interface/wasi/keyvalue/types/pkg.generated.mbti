@@ -2,7 +2,7 @@
 package "moonbit-community/golem_demo/interface/wasi/keyvalue/types"
 
 import {
-  "moonbit-community/golem_demo/interface/wasi/io/streams",
+  "moonbit-community/golem_demo/async-core",
   "moonbit-community/golem_demo/interface/wasi/keyvalue/wasi-keyvalue-error",
   "moonbitlang/core/debug",
 }
@@ -28,7 +28,7 @@ pub(all) struct IncomingValue(Int32)
 pub fn IncomingValue::drop(Self) -> Unit
 #deprecated
 pub fn IncomingValue::equal(Self, Self) -> Bool
-pub fn IncomingValue::incoming_value_consume_async(Self) -> Result[@streams.InputStream, @wasi-keyvalue-error.Error_]
+pub fn IncomingValue::incoming_value_consume_async(Self) -> Result[@async-core.Stream[Byte], @wasi-keyvalue-error.Error_]
 pub fn IncomingValue::incoming_value_consume_sync(Self) -> Result[FixedArray[Byte], @wasi-keyvalue-error.Error_]
 pub fn IncomingValue::incoming_value_size(Self) -> Result[UInt64, @wasi-keyvalue-error.Error_]
 #deprecated
@@ -44,7 +44,7 @@ pub fn OutgoingValue::equal(Self, Self) -> Bool
 pub fn OutgoingValue::new_outgoing_value() -> Self
 #deprecated
 pub fn OutgoingValue::not_equal(Self, Self) -> Bool
-pub fn OutgoingValue::outgoing_value_write_body_async(Self) -> Result[@streams.OutputStream, @wasi-keyvalue-error.Error_]
+pub fn OutgoingValue::outgoing_value_write_body_async(Self, @async-core.Stream[Byte]) -> Result[Unit, @wasi-keyvalue-error.Error_]
 pub fn OutgoingValue::outgoing_value_write_body_sync(Self, FixedArray[Byte]) -> Result[Unit, @wasi-keyvalue-error.Error_]
 #deprecated
 pub fn OutgoingValue::to_repr(Self) -> @debug.Repr

@@ -1,0 +1,7 @@
+import {
+  "moonbit-community/golem_demo/async-core",
+}
+
+warnings = "-44"
+
+supported_targets = "wasm"

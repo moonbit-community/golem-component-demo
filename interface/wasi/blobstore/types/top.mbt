@@ -51,9 +51,8 @@ pub extend ObjectId with Debug::{to_repr}
 pub extend ObjectId with Eq::{not_equal, equal}
 
 ///|
-/// A data is the data stored in a data blob. The value can be of any type
-/// that can be represented in a byte array. It provides a way to write the value
-/// to the output-stream defined in the `wasi-io` interface.
+/// A data blob value. The value can be of any type that can be represented
+/// in a byte array.
 /// Soon: switch to `resource value { ... }`
 #derive(Debug, Eq)
 pub(all) struct OutgoingValue(Int32)
@@ -74,14 +73,13 @@ pub fn OutgoingValue::drop(self : OutgoingValue) -> Unit {
 }
 
 ///|
-/// A incoming-value is a wrapper around a value. It provides a way to read the value
-/// from the input-stream defined in the `wasi-io` interface.
+/// A incoming-value is a wrapper around a value.
 ///
 /// The incoming-value provides two ways to consume the value:
 /// 1. `incoming-value-consume-sync` consumes the value synchronously and returns the
 ///    value as a list of bytes.
 /// 2. `incoming-value-consume-async` consumes the value asynchronously and returns the
-///    value as an input-stream.
+///    value as a `stream<u8>`.
 /// Soon: switch to `resource incoming-value { ... }`
 #derive(Debug, Eq)
 pub(all) struct IncomingValue(Int32)
@@ -111,21 +109,26 @@ pub fn OutgoingValue::new_outgoing_value() -> OutgoingValue {
 ///|
 pub fn OutgoingValue::outgoing_value_write_body(
   self : OutgoingValue,
-) -> Result[@streams.OutputStream, Unit] {
+  data : @async-core.Stream[Byte],
+) -> Result[Unit, Unit] {
   let OutgoingValue(handle) = self
-  let return_area = mbt_ffi_malloc(8)
-  wasmImportMethodOutgoingValueOutgoingValueWriteBody(handle, return_area)
+  let lower_arg = handle
+  let lower_arg0 = wasmWasiBlobstoreTypesMethodOutgoingValueOutgoingValueWriteBodyStream0StreamLower(
+    data,
+  )
+  let result : Int32 = wasmImportMethodOutgoingValueOutgoingValueWriteBody(
+    lower_arg, lower_arg0,
+  )
+  wasmWasiBlobstoreTypesMethodOutgoingValueOutgoingValueWriteBodyStream0StreamCommit(
+    lower_arg0,
+  )
 
-  let lifted = match mbt_ffi_load8_u(return_area + 0) {
-    0 =>
-      Result::Ok(
-        @streams.OutputStream::OutputStream(mbt_ffi_load32(return_area + 4)),
-      )
+  let lifted = match result {
+    0 => Result::Ok(())
     1 => Result::Err(())
     _ => panic()
   }
   let ret = lifted
-  mbt_ffi_free(return_area)
   return ret
 }
 
@@ -164,23 +167,28 @@ pub fn IncomingValue::incoming_value_consume_sync(
 ///|
 pub fn IncomingValue::incoming_value_consume_async(
   self : IncomingValue,
-) -> Result[@streams.InputStream, String] {
+) -> Result[@async-core.Stream[Byte], String] {
   let IncomingValue(handle) = self
   let return_area = mbt_ffi_malloc(12)
-  wasmImportMethodIncomingValueIncomingValueConsumeAsync(handle, return_area)
+  let lower_arg = handle
+  let lower_arg0 = return_area
+  wasmImportMethodIncomingValueIncomingValueConsumeAsync(lower_arg, lower_arg0)
 
   let lifted = match mbt_ffi_load8_u(return_area + 0) {
-    0 =>
-      Result::Ok(
-        @streams.InputStream::InputStream(mbt_ffi_load32(return_area + 4)),
+    0 => {
+      let result = wasmWasiBlobstoreTypesMethodIncomingValueIncomingValueConsumeAsyncStream0StreamLift(
+        mbt_ffi_load32(return_area + 4),
       )
+
+      Result::Ok(result)
+    }
     1 => {
-      let result = mbt_ffi_ptr2str(
+      let result1 = mbt_ffi_ptr2str(
         mbt_ffi_load32(return_area + 4),
         mbt_ffi_load32(return_area + 8),
       )
 
-      Result::Err(result)
+      Result::Err(result1)
     }
     _ => panic()
   }

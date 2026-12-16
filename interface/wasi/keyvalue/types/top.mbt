@@ -37,8 +37,7 @@ pub fn Bucket::drop(self : Bucket) -> Unit {
 
 ///|
 /// A value is the data stored in a key-value pair. The value can be of any type
-/// that can be represented in a byte array. It provides a way to write the value
-/// to the output-stream defined in the `wasi-io` interface.
+/// that can be represented in a byte array.
 /// Soon: switch to `resource value { ... }`
 #derive(Debug, Eq)
 pub(all) struct OutgoingValue(Int32)
@@ -59,14 +58,13 @@ pub fn OutgoingValue::drop(self : OutgoingValue) -> Unit {
 }
 
 ///|
-/// A incoming-value is a wrapper around a value. It provides a way to read the value
-/// from the `input-stream` defined in the `wasi-io` interface.
+/// A incoming-value is a wrapper around a value. It provides ways to read the value.
 ///
 /// The incoming-value provides two ways to consume the value:
 /// 1. `incoming-value-consume-sync` consumes the value synchronously and returns the
 ///    value as a `list<u8>`.
 /// 2. `incoming-value-consume-async` consumes the value asynchronously and returns the
-///    value as an `input-stream`.
+///    value as a `stream<u8>`.
 /// In addition, it provides a `incoming-value-size` function to get the size of the value.
 /// This is useful when the value is large and the caller wants to allocate a buffer of
 /// the right size to consume the value.
@@ -122,20 +120,30 @@ pub fn OutgoingValue::new_outgoing_value() -> OutgoingValue {
 }
 
 ///|
-/// Writes the value to the output-stream asynchronously.
+/// Writes the value asynchronously by consuming the given `stream<u8>`:
+/// the caller keeps the writable end and the host appends every received
+/// byte to the outgoing value's body.
 /// If any other error occurs, it returns an `Err(error)`.
 pub fn OutgoingValue::outgoing_value_write_body_async(
   self : OutgoingValue,
-) -> Result[@streams.OutputStream, @wasi-keyvalue-error.Error_] {
+  data : @async-core.Stream[Byte],
+) -> Result[Unit, @wasi-keyvalue-error.Error_] {
   let OutgoingValue(handle) = self
   let return_area = mbt_ffi_malloc(8)
-  wasmImportMethodOutgoingValueOutgoingValueWriteBodyAsync(handle, return_area)
+  let lower_arg = handle
+  let lower_arg0 = wasmWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0StreamLower(
+    data,
+  )
+  let lower_arg1 = return_area
+  wasmImportMethodOutgoingValueOutgoingValueWriteBodyAsync(
+    lower_arg, lower_arg0, lower_arg1,
+  )
+  wasmWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0StreamCommit(
+    lower_arg0,
+  )
 
   let lifted = match mbt_ffi_load8_u(return_area + 0) {
-    0 =>
-      Result::Ok(
-        @streams.OutputStream::OutputStream(mbt_ffi_load32(return_area + 4)),
-      )
+    0 => Result::Ok(())
     1 =>
       Result::Err(
         @wasi-keyvalue-error.Error_::Error_(mbt_ffi_load32(return_area + 4)),
@@ -148,7 +156,7 @@ pub fn OutgoingValue::outgoing_value_write_body_async(
 }
 
 ///|
-/// Writes the value to the output-stream synchronously.
+/// Writes the value synchronously.
 /// If any other error occurs, it returns an `Err(error)`.
 pub fn OutgoingValue::outgoing_value_write_body_sync(
   self : OutgoingValue,
@@ -211,20 +219,25 @@ pub fn IncomingValue::incoming_value_consume_sync(
 }
 
 ///|
-/// Consumes the value asynchronously and returns the value as an `input-stream`.
+/// Consumes the value asynchronously and returns the value as a `stream<u8>`.
 /// If any other error occurs, it returns an `Err(error)`.
 pub fn IncomingValue::incoming_value_consume_async(
   self : IncomingValue,
-) -> Result[@streams.InputStream, @wasi-keyvalue-error.Error_] {
+) -> Result[@async-core.Stream[Byte], @wasi-keyvalue-error.Error_] {
   let IncomingValue(handle) = self
   let return_area = mbt_ffi_malloc(8)
-  wasmImportMethodIncomingValueIncomingValueConsumeAsync(handle, return_area)
+  let lower_arg = handle
+  let lower_arg0 = return_area
+  wasmImportMethodIncomingValueIncomingValueConsumeAsync(lower_arg, lower_arg0)
 
   let lifted = match mbt_ffi_load8_u(return_area + 0) {
-    0 =>
-      Result::Ok(
-        @streams.InputStream::InputStream(mbt_ffi_load32(return_area + 4)),
+    0 => {
+      let result = wasmWasiKeyvalueTypes010MethodIncomingValueIncomingValueConsumeAsyncStream0StreamLift(
+        mbt_ffi_load32(return_area + 4),
       )
+
+      Result::Ok(result)
+    }
     1 =>
       Result::Err(
         @wasi-keyvalue-error.Error_::Error_(mbt_ffi_load32(return_area + 4)),

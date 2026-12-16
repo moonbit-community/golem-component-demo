@@ -19,7 +19,544 @@ fn wasmImportStaticOutgoingValueNewOutgoingValue() -> Int32 = "wasi:keyvalue/typ
 fn wasmImportMethodOutgoingValueOutgoingValueWriteBodyAsync(
   p0 : Int32,
   p1 : Int32,
+  p2 : Int32,
 ) = "wasi:keyvalue/types@0.1.0" "[method]outgoing-value.outgoing-value-write-body-async"
+
+///|
+fn wasmImportWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0Read(
+  handle : Int32,
+  buffer_ptr : Int32,
+  length : Int32,
+) -> Int32 = "wasi:keyvalue/types@0.1.0" "[async-lower][stream-read-0][method]outgoing-value.outgoing-value-write-body-async"
+
+///|
+fn wasmImportWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0CancelRead(
+  handle : Int32,
+) -> Int32 = "wasi:keyvalue/types@0.1.0" "[stream-cancel-read-0][method]outgoing-value.outgoing-value-write-body-async"
+
+///|
+fn wasmImportWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0DropReadable(
+  handle : Int32,
+) = "wasi:keyvalue/types@0.1.0" "[stream-drop-readable-0][method]outgoing-value.outgoing-value-write-body-async"
+
+///|
+fn wasmImportWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0New() -> UInt64 = "wasi:keyvalue/types@0.1.0" "[stream-new-0][method]outgoing-value.outgoing-value-write-body-async"
+
+///|
+fn wasmImportWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0Write(
+  handle : Int32,
+  buffer_ptr : Int32,
+  length : Int32,
+) -> Int32 = "wasi:keyvalue/types@0.1.0" "[async-lower][stream-write-0][method]outgoing-value.outgoing-value-write-body-async"
+
+///|
+fn wasmImportWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0CancelWrite(
+  handle : Int32,
+) -> Int32 = "wasi:keyvalue/types@0.1.0" "[stream-cancel-write-0][method]outgoing-value.outgoing-value-write-body-async"
+
+///|
+fn wasmImportWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0DropWritable(
+  handle : Int32,
+) = "wasi:keyvalue/types@0.1.0" "[stream-drop-writable-0][method]outgoing-value.outgoing-value-write-body-async"
+
+///|
+fn wasmWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0Malloc(
+  length : Int32,
+) -> Int32 {
+  let ptr = mbt_ffi_malloc(1 * length)
+  ptr
+}
+
+///|
+fn wasmWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0Commit(
+  ptr : Int32,
+  start : Int32,
+  length : Int32,
+) -> Unit {
+  ignore((ptr, start, length))
+}
+
+///|
+fn wasmWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0Reject(
+  ptr : Int32,
+  start : Int32,
+  length : Int32,
+) -> Unit {
+  ignore((ptr, start, length))
+}
+
+///|
+fn wasmWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0Lower(
+  value : Byte,
+  ptr : Int32,
+) -> Unit {
+  mbt_ffi_store8(ptr + 0, value.to_int())
+}
+
+///|
+fn wasmWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0ListLift(
+  ptr : Int32,
+  length : Int32,
+) -> FixedArray[Byte] {
+  mbt_ffi_ptr2bytes(ptr, length)
+}
+
+///|
+priv struct WasmWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0StreamSource {
+  handle : Int32
+  mut closed : Bool
+  mut reading : Bool
+  mut read_task : Int32
+  mut read_buffer : Int32
+  mut read_discarding : Bool
+  mut read_cleanup_done : Bool
+  read_cleanup : @async-core.CondVar
+}
+
+///|
+fn WasmWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0StreamSource::finish_read(
+  self : WasmWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0StreamSource,
+) -> Unit {
+  self.reading = false
+  self.read_task = 0
+  self.read_buffer = 0
+  self.read_discarding = false
+  // Keep completion latched until a later read starts so every waiter woken
+  // by the broadcast can observe it.
+}
+
+///|
+async fn WasmWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0StreamSource::wait_for_read_cleanup(
+  self : WasmWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0StreamSource,
+) -> Unit noraise {
+  @async-core.protect_from_cancel(() => {
+    while !self.read_cleanup_done {
+      self.read_cleanup.wait()
+    }
+  }) catch {
+    _ => ()
+  }
+}
+
+///|
+async fn WasmWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0StreamSource::cancel_active_read(
+  self : WasmWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0StreamSource,
+) -> Unit noraise {
+  if !self.reading {
+    return
+  }
+  if self.read_discarding {
+    self.wait_for_read_cleanup()
+    return
+  }
+  self.read_discarding = true
+  let progress_ref = Ref(0)
+  @async-core.protect_from_cancel(() => {
+    progress_ref.val = @async-core.cancel_stream_read(
+      self.read_task,
+      self.handle,
+      () => {
+        wasmImportWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0CancelRead(
+          self.handle,
+        )
+      },
+    )
+  }) catch {
+    _ => ()
+  }
+  let progress = progress_ref.val
+  if progress > 0 && self.read_buffer != 0 {
+    wasmWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0Reject(
+      self.read_buffer,
+      0,
+      progress,
+    )
+  }
+  self.read_cleanup_done = true
+  self.read_cleanup.broadcast()
+}
+
+///|
+async fn WasmWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0StreamSource::close(
+  self : WasmWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0StreamSource,
+) -> Unit noraise {
+  if self.closed {
+    return
+  }
+  if self.reading {
+    self.cancel_active_read()
+  }
+  self.closed = true
+  wasmImportWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0DropReadable(
+    self.handle,
+  )
+}
+
+///|
+fn WasmWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0StreamSource::close_sync(
+  self : WasmWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0StreamSource,
+) -> Unit {
+  if self.closed || self.reading {
+    return
+  }
+
+  if wasmWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0StreamRejectPrepared(
+      self.handle,
+    ) {
+    self.closed = true
+    return
+  }
+
+  self.closed = true
+  wasmImportWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0DropReadable(
+    self.handle,
+  )
+}
+
+///|
+async fn WasmWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0StreamSource::read(
+  self : WasmWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0StreamSource,
+  count : Int32,
+) -> FixedArray[Byte]? {
+  if self.closed {
+    return None
+  }
+  if count <= 0 {
+    return Some([])
+  }
+  if self.reading {
+    raise @async-core.EndpointBusy::Read
+  }
+  // `Stream.read` promises at most `count`; bound one canonical allocation.
+  let read_count = if count < 4096 { count } else { 4096 }
+  let ptr = wasmWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0Malloc(
+    read_count,
+  )
+  let mut owns_buffer = false
+  defer (if !owns_buffer { mbt_ffi_free(ptr) })
+  self.reading = true
+  self.read_task = @async-core.current_component_task_token()
+  self.read_buffer = ptr
+  self.read_discarding = false
+  self.read_cleanup_done = false
+  // Capture cancellation below so canonical read cleanup can inspect the
+  // active read state before this reset runs.
+  errdefer self.finish_read()
+  let outcome = @async-core.handle_cancellation(() => {
+    @async-core.suspend_for_stream_read(
+      self.handle,
+      wasmImportWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0Read(
+        self.handle,
+        ptr,
+        read_count,
+      ),
+    )
+  }) catch {
+    err =>
+      if self.read_discarding {
+        self.wait_for_read_cleanup()
+        self.finish_read()
+        return None
+      } else {
+        raise err
+      }
+  }
+  let (progress, end) = match outcome {
+    Some(result) => result
+    None => {
+      self.cancel_active_read()
+      if !self.closed {
+        self.closed = true
+        wasmImportWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0DropReadable(
+          self.handle,
+        )
+      }
+      @async-core.raise_cancellation_signal()
+    }
+  }
+  if self.read_discarding {
+    self.wait_for_read_cleanup()
+    self.finish_read()
+    return None
+  }
+  if progress == 0 {
+    self.finish_read()
+    if end {
+      self.close()
+      return None
+    }
+    return Some([])
+  }
+  let values = wasmWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0ListLift(
+    ptr, progress,
+  )
+  owns_buffer = true
+  self.finish_read()
+  if end {
+    self.close()
+  }
+  Some(values)
+}
+
+///|
+fn wasmWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0StreamLift(
+  handle : Int32,
+) -> @async-core.Stream[Byte] {
+  let source = WasmWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0StreamSource::{
+    handle,
+    closed: false,
+    reading: false,
+    read_task: 0,
+    read_buffer: 0,
+    read_discarding: false,
+    read_cleanup_done: false,
+    read_cleanup: CondVar(),
+  }
+  @async-core.Stream::from_source(
+    count => source.read(count),
+    () => source.close(),
+    () => source.close_sync(),
+  )
+}
+
+///|
+priv struct WasmWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0StreamProducer {
+  stream : @async-core.Stream[Byte]
+  writer : Int32
+}
+
+///|
+let wasmWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0StreamProducers : Map[
+  Int32,
+  WasmWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0StreamProducer,
+] = Map([])
+
+///|
+fn wasmWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0StreamRejectPrepared(
+  handle : Int32,
+) -> Bool {
+  guard wasmWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0StreamProducers.get(
+      handle,
+    )
+    is Some(prepared) else {
+    return false
+  }
+  wasmWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0StreamProducers.remove(
+    handle,
+  )
+  let writer = prepared.writer
+  wasmImportWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0DropReadable(
+    handle,
+  )
+  wasmImportWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0DropWritable(
+    writer,
+  )
+  @async-core.spawn_component_task_current(async fn() {
+    @async-core.protect_from_cancel(() => {
+      prepared.stream.reject((value : Byte) => {
+        let ptr = wasmWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0Malloc(
+          1,
+        )
+        wasmWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0Lower(
+          value, ptr,
+        )
+        wasmWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0Reject(
+          ptr, 0, 1,
+        )
+        mbt_ffi_free(ptr)
+      })
+    }) catch {
+      _ => ()
+    }
+  })
+  true
+}
+
+///|
+fn wasmWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0StreamCommit(
+  handle : Int32,
+) -> Unit {
+  guard wasmWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0StreamProducers.get(
+      handle,
+    )
+    is Some(prepared) else {
+    return
+  }
+  wasmWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0StreamProducers.remove(
+    handle,
+  )
+  let stream = prepared.stream
+  let writer = prepared.writer
+  if !@async-core.has_component_task_scope() {
+    abort("component stream producer requires an async task scope")
+  }
+  let producer = stream.take_producer()
+  @async-core.spawn_component_task_current(async fn() {
+    let writer_closed = Ref(false)
+    let writer_lock = @async-core.Mutex()
+    let close_writer = fn() -> Unit {
+      if !writer_closed.val {
+        writer_closed.val = true
+        wasmImportWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0DropWritable(
+          writer,
+        )
+      }
+    }
+    let close_writer_serialized = async fn() -> Unit {
+      writer_lock.acquire()
+      defer writer_lock.release()
+      close_writer()
+    }
+    let cleanup_value = fn(value : Byte) -> Unit {
+      let ptr = wasmWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0Malloc(
+        1,
+      )
+      wasmWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0Lower(
+        value, ptr,
+      )
+      wasmWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0Reject(
+        ptr, 0, 1,
+      )
+      mbt_ffi_free(ptr)
+    }
+    let sink = @async-core.Sink::from_callbacks(
+      (data : ArrayView[Byte]) => {
+        writer_lock.acquire()
+        defer writer_lock.release()
+        if writer_closed.val || data.length() == 0 {
+          return 0
+        }
+        let data_len = if data.length() < 4096 { data.length() } else { 4096 }
+        let ptr = wasmWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0Malloc(
+          data_len,
+        )
+        for i in 0..<data_len {
+          let value : Byte = data[i]
+          wasmWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0Lower(
+            value,
+            ptr + i * 1,
+          )
+        }
+        let settle_staging = fn(transferred : Int32) -> Unit {
+          wasmWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0Commit(
+            ptr, 0, transferred,
+          )
+          if transferred < data_len {
+            wasmWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0Reject(
+              ptr,
+              transferred,
+              data_len - transferred,
+            )
+          }
+          mbt_ffi_free(ptr)
+        }
+        let mut total = 0
+        let mut dropped = false
+        while total < data_len {
+          let outcome = @async-core.handle_cancellation(() => {
+            @async-core.suspend_for_stream_write(
+              writer,
+              wasmImportWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0Write(
+                writer,
+                ptr + total * 1,
+                data_len - total,
+              ),
+            )
+          }) catch {
+            _ => None
+          }
+          let (progress, end) = match outcome {
+            Some(result) => result
+            None => {
+              total = total +
+                @async-core.cancel_stream_write(writer, () => {
+                  wasmImportWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0CancelWrite(
+                    writer,
+                  )
+                })
+              settle_staging(total)
+              close_writer()
+              // This callback owns the entire staging window,
+              // including the rejected suffix. Return its consumed
+              // length so Sink::write_all cannot clean it twice.
+              return data_len
+            }
+          }
+          total = total + progress
+          if end {
+            dropped = true
+            break
+          }
+        }
+        settle_staging(total)
+        if dropped {
+          close_writer()
+        }
+        // The canonical writer accepted `total`; generated cleanup
+        // consumed the rest of this staging window.
+        data_len
+      },
+      () => close_writer_serialized(),
+      () => !writer_closed.val,
+      Some(cleanup_value),
+      4096,
+    )
+    let relay_source = producer is None
+    let run_producer = async fn() -> Unit {
+      match producer {
+        Some(producer) => {
+          producer(sink)
+          sink.close()
+        }
+        None =>
+          for ;; {
+            match stream.read(4096) {
+              Some(data) =>
+                if !sink.write_all(data[:]) {
+                  stream.reject(cleanup_value)
+                  return
+                }
+              None => {
+                sink.close()
+                return
+              }
+            }
+          }
+      }
+    }
+    // A retained Sink may still own an in-flight canonical write after its
+    // producer returns or is cancelled. Wait for its terminal event before
+    // dropping the writable endpoint, even when cancellation bypasses catch.
+    defer @async-core.protect_from_cancel(() => close_writer_serialized())
+    try {
+      errdefer (if relay_source {
+        @async-core.protect_from_cancel(() => stream.reject(cleanup_value)) catch {
+          _ => ()
+        }
+      })
+      run_producer()
+    } catch {
+      _ => ()
+    }
+  })
+}
+
+///|
+fn wasmWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0StreamLower(
+  stream : @async-core.Stream[Byte],
+) -> Int32 {
+  if !@async-core.has_component_task_scope() {
+    abort("component stream producer requires an async task scope")
+  }
+  let pair = wasmImportWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0New()
+  let reader = pair.to_int()
+  let writer = (pair >> 32).to_int()
+  wasmWasiKeyvalueTypes010MethodOutgoingValueOutgoingValueWriteBodyAsyncStream0StreamProducers.set(
+    reader,
+    { stream, writer, },
+  )
+  reader
+}
 
 ///|
 fn wasmImportMethodOutgoingValueOutgoingValueWriteBodySync(
@@ -42,33 +579,260 @@ fn wasmImportMethodIncomingValueIncomingValueConsumeAsync(
 ) = "wasi:keyvalue/types@0.1.0" "[method]incoming-value.incoming-value-consume-async"
 
 ///|
+fn wasmImportWasiKeyvalueTypes010MethodIncomingValueIncomingValueConsumeAsyncStream0Read(
+  handle : Int32,
+  buffer_ptr : Int32,
+  length : Int32,
+) -> Int32 = "wasi:keyvalue/types@0.1.0" "[async-lower][stream-read-0][method]incoming-value.incoming-value-consume-async"
+
+///|
+fn wasmImportWasiKeyvalueTypes010MethodIncomingValueIncomingValueConsumeAsyncStream0CancelRead(
+  handle : Int32,
+) -> Int32 = "wasi:keyvalue/types@0.1.0" "[stream-cancel-read-0][method]incoming-value.incoming-value-consume-async"
+
+///|
+fn wasmImportWasiKeyvalueTypes010MethodIncomingValueIncomingValueConsumeAsyncStream0DropReadable(
+  handle : Int32,
+) = "wasi:keyvalue/types@0.1.0" "[stream-drop-readable-0][method]incoming-value.incoming-value-consume-async"
+
+///|
+fn wasmWasiKeyvalueTypes010MethodIncomingValueIncomingValueConsumeAsyncStream0Malloc(
+  length : Int32,
+) -> Int32 {
+  let ptr = mbt_ffi_malloc(1 * length)
+  ptr
+}
+
+///|
+fn wasmWasiKeyvalueTypes010MethodIncomingValueIncomingValueConsumeAsyncStream0Reject(
+  ptr : Int32,
+  start : Int32,
+  length : Int32,
+) -> Unit {
+  ignore((ptr, start, length))
+}
+
+///|
+fn wasmWasiKeyvalueTypes010MethodIncomingValueIncomingValueConsumeAsyncStream0ListLift(
+  ptr : Int32,
+  length : Int32,
+) -> FixedArray[Byte] {
+  mbt_ffi_ptr2bytes(ptr, length)
+}
+
+///|
+priv struct WasmWasiKeyvalueTypes010MethodIncomingValueIncomingValueConsumeAsyncStream0StreamSource {
+  handle : Int32
+  mut closed : Bool
+  mut reading : Bool
+  mut read_task : Int32
+  mut read_buffer : Int32
+  mut read_discarding : Bool
+  mut read_cleanup_done : Bool
+  read_cleanup : @async-core.CondVar
+}
+
+///|
+fn WasmWasiKeyvalueTypes010MethodIncomingValueIncomingValueConsumeAsyncStream0StreamSource::finish_read(
+  self : WasmWasiKeyvalueTypes010MethodIncomingValueIncomingValueConsumeAsyncStream0StreamSource,
+) -> Unit {
+  self.reading = false
+  self.read_task = 0
+  self.read_buffer = 0
+  self.read_discarding = false
+  // Keep completion latched until a later read starts so every waiter woken
+  // by the broadcast can observe it.
+}
+
+///|
+async fn WasmWasiKeyvalueTypes010MethodIncomingValueIncomingValueConsumeAsyncStream0StreamSource::wait_for_read_cleanup(
+  self : WasmWasiKeyvalueTypes010MethodIncomingValueIncomingValueConsumeAsyncStream0StreamSource,
+) -> Unit noraise {
+  @async-core.protect_from_cancel(() => {
+    while !self.read_cleanup_done {
+      self.read_cleanup.wait()
+    }
+  }) catch {
+    _ => ()
+  }
+}
+
+///|
+async fn WasmWasiKeyvalueTypes010MethodIncomingValueIncomingValueConsumeAsyncStream0StreamSource::cancel_active_read(
+  self : WasmWasiKeyvalueTypes010MethodIncomingValueIncomingValueConsumeAsyncStream0StreamSource,
+) -> Unit noraise {
+  if !self.reading {
+    return
+  }
+  if self.read_discarding {
+    self.wait_for_read_cleanup()
+    return
+  }
+  self.read_discarding = true
+  let progress_ref = Ref(0)
+  @async-core.protect_from_cancel(() => {
+    progress_ref.val = @async-core.cancel_stream_read(
+      self.read_task,
+      self.handle,
+      () => {
+        wasmImportWasiKeyvalueTypes010MethodIncomingValueIncomingValueConsumeAsyncStream0CancelRead(
+          self.handle,
+        )
+      },
+    )
+  }) catch {
+    _ => ()
+  }
+  let progress = progress_ref.val
+  if progress > 0 && self.read_buffer != 0 {
+    wasmWasiKeyvalueTypes010MethodIncomingValueIncomingValueConsumeAsyncStream0Reject(
+      self.read_buffer,
+      0,
+      progress,
+    )
+  }
+  self.read_cleanup_done = true
+  self.read_cleanup.broadcast()
+}
+
+///|
+async fn WasmWasiKeyvalueTypes010MethodIncomingValueIncomingValueConsumeAsyncStream0StreamSource::close(
+  self : WasmWasiKeyvalueTypes010MethodIncomingValueIncomingValueConsumeAsyncStream0StreamSource,
+) -> Unit noraise {
+  if self.closed {
+    return
+  }
+  if self.reading {
+    self.cancel_active_read()
+  }
+  self.closed = true
+  wasmImportWasiKeyvalueTypes010MethodIncomingValueIncomingValueConsumeAsyncStream0DropReadable(
+    self.handle,
+  )
+}
+
+///|
+fn WasmWasiKeyvalueTypes010MethodIncomingValueIncomingValueConsumeAsyncStream0StreamSource::close_sync(
+  self : WasmWasiKeyvalueTypes010MethodIncomingValueIncomingValueConsumeAsyncStream0StreamSource,
+) -> Unit {
+  if self.closed || self.reading {
+    return
+  }
+
+  self.closed = true
+  wasmImportWasiKeyvalueTypes010MethodIncomingValueIncomingValueConsumeAsyncStream0DropReadable(
+    self.handle,
+  )
+}
+
+///|
+async fn WasmWasiKeyvalueTypes010MethodIncomingValueIncomingValueConsumeAsyncStream0StreamSource::read(
+  self : WasmWasiKeyvalueTypes010MethodIncomingValueIncomingValueConsumeAsyncStream0StreamSource,
+  count : Int32,
+) -> FixedArray[Byte]? {
+  if self.closed {
+    return None
+  }
+  if count <= 0 {
+    return Some([])
+  }
+  if self.reading {
+    raise @async-core.EndpointBusy::Read
+  }
+  // `Stream.read` promises at most `count`; bound one canonical allocation.
+  let read_count = if count < 4096 { count } else { 4096 }
+  let ptr = wasmWasiKeyvalueTypes010MethodIncomingValueIncomingValueConsumeAsyncStream0Malloc(
+    read_count,
+  )
+  let mut owns_buffer = false
+  defer (if !owns_buffer { mbt_ffi_free(ptr) })
+  self.reading = true
+  self.read_task = @async-core.current_component_task_token()
+  self.read_buffer = ptr
+  self.read_discarding = false
+  self.read_cleanup_done = false
+  // Capture cancellation below so canonical read cleanup can inspect the
+  // active read state before this reset runs.
+  errdefer self.finish_read()
+  let outcome = @async-core.handle_cancellation(() => {
+    @async-core.suspend_for_stream_read(
+      self.handle,
+      wasmImportWasiKeyvalueTypes010MethodIncomingValueIncomingValueConsumeAsyncStream0Read(
+        self.handle,
+        ptr,
+        read_count,
+      ),
+    )
+  }) catch {
+    err =>
+      if self.read_discarding {
+        self.wait_for_read_cleanup()
+        self.finish_read()
+        return None
+      } else {
+        raise err
+      }
+  }
+  let (progress, end) = match outcome {
+    Some(result) => result
+    None => {
+      self.cancel_active_read()
+      if !self.closed {
+        self.closed = true
+        wasmImportWasiKeyvalueTypes010MethodIncomingValueIncomingValueConsumeAsyncStream0DropReadable(
+          self.handle,
+        )
+      }
+      @async-core.raise_cancellation_signal()
+    }
+  }
+  if self.read_discarding {
+    self.wait_for_read_cleanup()
+    self.finish_read()
+    return None
+  }
+  if progress == 0 {
+    self.finish_read()
+    if end {
+      self.close()
+      return None
+    }
+    return Some([])
+  }
+  let values = wasmWasiKeyvalueTypes010MethodIncomingValueIncomingValueConsumeAsyncStream0ListLift(
+    ptr, progress,
+  )
+  owns_buffer = true
+  self.finish_read()
+  if end {
+    self.close()
+  }
+  Some(values)
+}
+
+///|
+fn wasmWasiKeyvalueTypes010MethodIncomingValueIncomingValueConsumeAsyncStream0StreamLift(
+  handle : Int32,
+) -> @async-core.Stream[Byte] {
+  let source = WasmWasiKeyvalueTypes010MethodIncomingValueIncomingValueConsumeAsyncStream0StreamSource::{
+    handle,
+    closed: false,
+    reading: false,
+    read_task: 0,
+    read_buffer: 0,
+    read_discarding: false,
+    read_cleanup_done: false,
+    read_cleanup: CondVar(),
+  }
+  @async-core.Stream::from_source(
+    count => source.read(count),
+    () => source.close(),
+    () => source.close_sync(),
+  )
+}
+
+///|
 fn wasmImportMethodIncomingValueIncomingValueSize(p0 : Int32, p1 : Int32) = "wasi:keyvalue/types@0.1.0" "[method]incoming-value.incoming-value-size"
-
-///|
-extern "wasm" fn mbt_ffi_load32(offset : Int32) -> Int32 =
-  #|(func (param i32) (result i32) local.get 0 i32.load)
-
-///|
-extern "wasm" fn mbt_ffi_load64(offset : Int32) -> Int64 =
-  #|(func (param i32) (result i64) local.get 0 i64.load)
-
-///|
-#owned(str)
-extern "wasm" fn mbt_ffi_str2ptr(str : String) -> Int32 =
-  #|(func (param i32) (result i32) local.get 0)
-
-///|
-#owned(bytes)
-extern "wasm" fn mbt_ffi_bytes2ptr(bytes : FixedArray[Byte]) -> Int32 =
-  #|(func (param i32) (result i32) local.get 0)
-
-///|
-extern "wasm" fn mbt_ffi_free(position : Int32) =
-  #|(func (param i32) local.get 0 call $moonbit.decref)
-
-///|
-extern "wasm" fn mbt_ffi_load8_u(offset : Int32) -> Int32 =
-  #|(func (param i32) (result i32) local.get 0 i32.load8_u)
 
 ///|
 extern "wasm" fn mbt_ffi_ptr2bytes(
@@ -81,8 +845,38 @@ extern "wasm" fn mbt_ffi_ptr2bytes(
   #| local.get 0)
 
 ///|
+#owned(bytes)
+extern "wasm" fn mbt_ffi_bytes2ptr(bytes : FixedArray[Byte]) -> Int32 =
+  #|(func (param i32) (result i32) local.get 0)
+
+///|
 extern "wasm" fn mbt_ffi_malloc(size : Int32) -> Int32 =
   #|(func (param i32) (result i32) (local i32)
   #| local.get 0 i32.const 4 i32.add call $moonbit.gc.malloc
   #| local.tee 1 i32.const 0 call $moonbit.init_array8
   #| local.get 1)
+
+///|
+extern "wasm" fn mbt_ffi_load64(offset : Int32) -> Int64 =
+  #|(func (param i32) (result i64) local.get 0 i64.load)
+
+///|
+extern "wasm" fn mbt_ffi_free(position : Int32) =
+  #|(func (param i32) local.get 0 call $moonbit.decref)
+
+///|
+extern "wasm" fn mbt_ffi_store8(offset : Int32, value : Int32) =
+  #|(func (param i32) (param i32) local.get 0 local.get 1 i32.store8)
+
+///|
+#owned(str)
+extern "wasm" fn mbt_ffi_str2ptr(str : String) -> Int32 =
+  #|(func (param i32) (result i32) local.get 0)
+
+///|
+extern "wasm" fn mbt_ffi_load8_u(offset : Int32) -> Int32 =
+  #|(func (param i32) (result i32) local.get 0 i32.load8_u)
+
+///|
+extern "wasm" fn mbt_ffi_load32(offset : Int32) -> Int32 =
+  #|(func (param i32) (result i32) local.get 0 i32.load)

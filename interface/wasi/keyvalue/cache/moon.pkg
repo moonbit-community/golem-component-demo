@@ -1,7 +1,9 @@
 import {
-  "moonbit-community/golem_demo/interface/wasi/io/poll",
+  "moonbit-community/golem_demo/async-core",
   "moonbit-community/golem_demo/interface/wasi/keyvalue/types",
   "moonbit-community/golem_demo/interface/wasi/keyvalue/wasi-keyvalue-error",
 }
 
 warnings = "-44"
+
+supported_targets = "wasm"

@@ -16,27 +16,29 @@ fn wasmImportResourceDropFutureGetOrSetResult(resource : Int32) = "wasi:keyvalue
 fn wasmImportResourceDropVacancy(resource : Int32) = "wasi:keyvalue/cache@0.1.0" "[resource-drop]vacancy"
 
 ///|
+fn wasmImportMethodFutureGetResultGet(p0 : Int32, p1 : Int32) -> Int32 = "wasi:keyvalue/cache@0.1.0" "[async-lower][method]future-get-result.get"
+
+///|
+fn wasmImportMethodFutureExistsResultGet(p0 : Int32, p1 : Int32) -> Int32 = "wasi:keyvalue/cache@0.1.0" "[async-lower][method]future-exists-result.get"
+
+///|
+fn wasmImportMethodFutureResultGet(p0 : Int32, p1 : Int32) -> Int32 = "wasi:keyvalue/cache@0.1.0" "[async-lower][method]future-result.get"
+
+///|
+fn wasmImportMethodFutureGetOrSetResultGet(p0 : Int32, p1 : Int32) -> Int32 = "wasi:keyvalue/cache@0.1.0" "[async-lower][method]future-get-or-set-result.get"
+
+///|
+fn wasmImportMethodVacancyVacancyFill(
+  p0 : Int32,
+  p1 : Int32,
+  p2 : Int32,
+) -> Int32 = "wasi:keyvalue/cache@0.1.0" "[method]vacancy.vacancy-fill"
+
+///|
 fn wasmImportGet(p0 : Int32, p1 : Int32) -> Int32 = "wasi:keyvalue/cache@0.1.0" "get"
 
 ///|
-fn wasmImportMethodFutureGetResultFutureGetResultGet(p0 : Int32, p1 : Int32) = "wasi:keyvalue/cache@0.1.0" "[method]future-get-result.future-get-result-get"
-
-///|
-fn wasmImportMethodFutureGetResultListenToFutureGetResult(p0 : Int32) -> Int32 = "wasi:keyvalue/cache@0.1.0" "[method]future-get-result.listen-to-future-get-result"
-
-///|
 fn wasmImportExists(p0 : Int32, p1 : Int32) -> Int32 = "wasi:keyvalue/cache@0.1.0" "exists"
-
-///|
-fn wasmImportMethodFutureExistsResultFutureExistsResultGet(
-  p0 : Int32,
-  p1 : Int32,
-) = "wasi:keyvalue/cache@0.1.0" "[method]future-exists-result.future-exists-result-get"
-
-///|
-fn wasmImportMethodFutureExistsResultListenToFutureExistsResult(
-  p0 : Int32,
-) -> Int32 = "wasi:keyvalue/cache@0.1.0" "[method]future-exists-result.listen-to-future-exists-result"
 
 ///|
 fn wasmImportSet(
@@ -48,31 +50,7 @@ fn wasmImportSet(
 ) -> Int32 = "wasi:keyvalue/cache@0.1.0" "set"
 
 ///|
-fn wasmImportMethodFutureResultFutureResultGet(p0 : Int32, p1 : Int32) = "wasi:keyvalue/cache@0.1.0" "[method]future-result.future-result-get"
-
-///|
-fn wasmImportMethodFutureResultListenToFutureResult(p0 : Int32) -> Int32 = "wasi:keyvalue/cache@0.1.0" "[method]future-result.listen-to-future-result"
-
-///|
 fn wasmImportGetOrSet(p0 : Int32, p1 : Int32) -> Int32 = "wasi:keyvalue/cache@0.1.0" "get-or-set"
-
-///|
-fn wasmImportMethodFutureGetOrSetResultFutureGetOrSetResultGet(
-  p0 : Int32,
-  p1 : Int32,
-) = "wasi:keyvalue/cache@0.1.0" "[method]future-get-or-set-result.future-get-or-set-result-get"
-
-///|
-fn wasmImportMethodFutureGetOrSetResultListenToFutureGetOrSetResult(
-  p0 : Int32,
-) -> Int32 = "wasi:keyvalue/cache@0.1.0" "[method]future-get-or-set-result.listen-to-future-get-or-set-result"
-
-///|
-fn wasmImportMethodVacancyVacancyFill(
-  p0 : Int32,
-  p1 : Int32,
-  p2 : Int32,
-) -> Int32 = "wasi:keyvalue/cache@0.1.0" "[method]vacancy.vacancy-fill"
 
 ///|
 fn wasmImportDelete(p0 : Int32, p1 : Int32) -> Int32 = "wasi:keyvalue/cache@0.1.0" "delete"
@@ -82,17 +60,12 @@ extern "wasm" fn mbt_ffi_load8_u(offset : Int32) -> Int32 =
   #|(func (param i32) (result i32) local.get 0 i32.load8_u)
 
 ///|
-extern "wasm" fn mbt_ffi_load32(offset : Int32) -> Int32 =
-  #|(func (param i32) (result i32) local.get 0 i32.load)
-
-///|
 extern "wasm" fn mbt_ffi_free(position : Int32) =
   #|(func (param i32) local.get 0 call $moonbit.decref)
 
 ///|
-#owned(str)
-extern "wasm" fn mbt_ffi_str2ptr(str : String) -> Int32 =
-  #|(func (param i32) (result i32) local.get 0)
+extern "wasm" fn mbt_ffi_load32(offset : Int32) -> Int32 =
+  #|(func (param i32) (result i32) local.get 0 i32.load)
 
 ///|
 extern "wasm" fn mbt_ffi_malloc(size : Int32) -> Int32 =
@@ -100,3 +73,8 @@ extern "wasm" fn mbt_ffi_malloc(size : Int32) -> Int32 =
   #| local.get 0 i32.const 4 i32.add call $moonbit.gc.malloc
   #| local.tee 1 i32.const 0 call $moonbit.init_array8
   #| local.get 1)
+
+///|
+#owned(str)
+extern "wasm" fn mbt_ffi_str2ptr(str : String) -> Int32 =
+  #|(func (param i32) (result i32) local.get 0)

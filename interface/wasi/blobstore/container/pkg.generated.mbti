@@ -2,6 +2,7 @@
 package "moonbit-community/golem_demo/interface/wasi/blobstore/container"
 
 import {
+  "moonbit-community/golem_demo/async-core",
   "moonbit-community/golem_demo/interface/wasi/blobstore/types",
   "moonbitlang/core/debug",
 }
@@ -22,7 +23,7 @@ pub fn Container::equal(Self, Self) -> Bool
 pub fn Container::get_data(Self, String, UInt64, UInt64) -> Result[@types.IncomingValue, String]
 pub fn Container::has_object(Self, String) -> Result[Bool, String]
 pub fn Container::info(Self) -> Result[@types.ContainerMetadata, String]
-pub fn Container::list_objects(Self) -> Result[StreamObjectNames, String]
+pub fn Container::list_objects(Self) -> Result[@async-core.Stream[String], String]
 pub fn Container::name(Self) -> Result[String, String]
 #deprecated
 pub fn Container::not_equal(Self, Self) -> Bool
@@ -30,18 +31,6 @@ pub fn Container::object_info(Self, String) -> Result[@types.ObjectMetadata, Str
 #deprecated
 pub fn Container::to_repr(Self) -> @debug.Repr
 pub fn Container::write_data(Self, String, @types.OutgoingValue) -> Result[Unit, String]
-
-#derive(Eq, @debug.Debug)
-pub(all) struct StreamObjectNames(Int32)
-pub fn StreamObjectNames::drop(Self) -> Unit
-#deprecated
-pub fn StreamObjectNames::equal(Self, Self) -> Bool
-#deprecated
-pub fn StreamObjectNames::not_equal(Self, Self) -> Bool
-pub fn StreamObjectNames::read_stream_object_names(Self, UInt64) -> Result[(Array[String], Bool), String]
-pub fn StreamObjectNames::skip_stream_object_names(Self, UInt64) -> Result[(UInt64, Bool), String]
-#deprecated
-pub fn StreamObjectNames::to_repr(Self) -> @debug.Repr
 
 // Type aliases
 

@@ -1,0 +1,31 @@
+// Generated file, DON'T EDIT IT
+package "moonbit-community/golem_demo/interface/golem/permissions/kernel-introspection"
+
+import {
+  "moonbit-community/golem_demo/interface/golem/permissions/types",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn list_modules() -> Array[KernelModule]
+
+pub fn validate_grant(@types.PatternGrant) -> Result[Unit, @types.PermissionError]
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct KernelModule {
+  class_name : String
+  verbs : Array[String]
+}
+#deprecated
+pub fn KernelModule::equal(Self, Self) -> Bool
+#deprecated
+pub fn KernelModule::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn KernelModule::to_repr(Self) -> @debug.Repr
+
+// Type aliases
+
+// Traits

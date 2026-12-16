@@ -2,7 +2,7 @@
 package "moonbit-community/golem_demo/interface/golem/api/context"
 
 import {
-  "moonbit-community/golem_demo/interface/wasi/clocks/wall-clock",
+  "moonbit-community/golem_demo/interface/wasi/clocks/system-clock",
   "moonbitlang/core/debug",
 }
 
@@ -79,7 +79,7 @@ pub fn Span::finish(Self) -> Unit
 pub fn Span::not_equal(Self, Self) -> Bool
 pub fn Span::set_attribute(Self, String, AttributeValue) -> Unit
 pub fn Span::set_attributes(Self, Array[Attribute]) -> Unit
-pub fn Span::started_at(Self) -> @wall-clock.Datetime
+pub fn Span::started_at(Self) -> @system-clock.Instant
 #deprecated
 pub fn Span::to_repr(Self) -> @debug.Repr
 

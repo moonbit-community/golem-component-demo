@@ -1,0 +1,44 @@
+// Generated file, DON'T EDIT IT
+package "moonbit-community/golem_demo/interface/golem/quota/types"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn merge(@moonbit-community/golem_demo/interface/golem/core/types.QuotaToken, @moonbit-community/golem_demo/interface/golem/core/types.QuotaToken) -> Unit
+
+pub fn new_token(String, UInt64) -> @moonbit-community/golem_demo/interface/golem/core/types.QuotaToken
+
+pub fn reserve(@moonbit-community/golem_demo/interface/golem/core/types.QuotaToken, UInt64) -> Result[Reservation, FailedReservation]
+
+pub fn split(@moonbit-community/golem_demo/interface/golem/core/types.QuotaToken, UInt64) -> @moonbit-community/golem_demo/interface/golem/core/types.QuotaToken
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct FailedReservation {
+  estimated_wait_nanos : UInt64?
+}
+#deprecated
+pub fn FailedReservation::equal(Self, Self) -> Bool
+#deprecated
+pub fn FailedReservation::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn FailedReservation::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Reservation(Int32)
+pub fn Reservation::commit(Self, UInt64) -> Unit
+pub fn Reservation::drop(Self) -> Unit
+#deprecated
+pub fn Reservation::equal(Self, Self) -> Bool
+#deprecated
+pub fn Reservation::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn Reservation::to_repr(Self) -> @debug.Repr
+
+// Type aliases
+
+// Traits

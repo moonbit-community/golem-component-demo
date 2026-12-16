@@ -1,0 +1,750 @@
+// Generated file, DON'T EDIT IT
+package "moonbit-community/golem_demo/interface/golem/core/types"
+
+import {
+  "moonbit-community/golem_demo/async-core",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn parse_uuid(String) -> Result[Uuid, String]
+
+pub fn uuid_to_string(Uuid) -> String
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub(all) suberror ToolError {
+  InvalidToolName(String)
+  InvalidCommandPath(Array[String])
+  InvalidInput(String)
+  ConstraintViolation(String)
+  InvalidResult(String)
+  CustomError(CustomToolError)
+}
+#deprecated
+pub fn ToolError::equal(Self, Self) -> Bool
+#deprecated
+pub fn ToolError::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn ToolError::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) suberror ToolRpcError {
+  ProtocolError(String)
+  Denied(String)
+  NotFound(String)
+  RemoteInternalError(String)
+  RemoteToolError(ToolError)
+  Cancelled
+  ResourceExhausted(String)
+}
+#deprecated
+pub fn ToolRpcError::equal(Self, Self) -> Bool
+#deprecated
+pub fn ToolRpcError::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn ToolRpcError::to_repr(Self) -> @debug.Repr
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct AccountId {
+  uuid : Uuid
+}
+#deprecated
+pub fn AccountId::equal(Self, Self) -> Bool
+#deprecated
+pub fn AccountId::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn AccountId::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct AgentId {
+  component_id : ComponentId
+  agent_id : String
+}
+#deprecated
+pub fn AgentId::equal(Self, Self) -> Bool
+#deprecated
+pub fn AgentId::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn AgentId::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct BinaryRestrictions {
+  mime_types : Array[String]?
+  min_bytes : UInt32?
+  max_bytes : UInt32?
+}
+#deprecated
+pub fn BinaryRestrictions::equal(Self, Self) -> Bool
+#deprecated
+pub fn BinaryRestrictions::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn BinaryRestrictions::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct BinaryValuePayload {
+  bytes : FixedArray[Byte]
+  mime_type : String?
+}
+#deprecated
+pub fn BinaryValuePayload::equal(Self, Self) -> Bool
+#deprecated
+pub fn BinaryValuePayload::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn BinaryValuePayload::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CardId {
+  uuid : Uuid
+}
+#deprecated
+pub fn CardId::equal(Self, Self) -> Bool
+#deprecated
+pub fn CardId::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn CardId::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ComponentId {
+  uuid : Uuid
+}
+#deprecated
+pub fn ComponentId::equal(Self, Self) -> Bool
+#deprecated
+pub fn ComponentId::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn ComponentId::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CustomToolError {
+  name : String
+  payload : TypedSchemaValue
+}
+#deprecated
+pub fn CustomToolError::equal(Self, Self) -> Bool
+#deprecated
+pub fn CustomToolError::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn CustomToolError::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Datetime {
+  seconds : Int64
+  nanoseconds : UInt32
+}
+#deprecated
+pub fn Datetime::equal(Self, Self) -> Bool
+#deprecated
+pub fn Datetime::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn Datetime::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum DiscriminatorRule {
+  Prefix(String)
+  Suffix(String)
+  Contains(String)
+  Regex(String)
+  FieldEquals(FieldDiscriminator)
+  FieldAbsent(String)
+}
+#deprecated
+pub fn DiscriminatorRule::equal(Self, Self) -> Bool
+#deprecated
+pub fn DiscriminatorRule::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn DiscriminatorRule::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DurationValuePayload {
+  nanoseconds : Int64
+}
+#deprecated
+pub fn DurationValuePayload::equal(Self, Self) -> Bool
+#deprecated
+pub fn DurationValuePayload::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn DurationValuePayload::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct EnvironmentId {
+  uuid : Uuid
+}
+#deprecated
+pub fn EnvironmentId::equal(Self, Self) -> Bool
+#deprecated
+pub fn EnvironmentId::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn EnvironmentId::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct FieldDiscriminator {
+  field_name : String
+  literal : String?
+}
+#deprecated
+pub fn FieldDiscriminator::equal(Self, Self) -> Bool
+#deprecated
+pub fn FieldDiscriminator::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn FieldDiscriminator::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct FixedListSpec {
+  element : Int32
+  length : UInt32
+}
+#deprecated
+pub fn FixedListSpec::equal(Self, Self) -> Bool
+#deprecated
+pub fn FixedListSpec::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn FixedListSpec::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct MapEntry {
+  key : Int32
+  value : Int32
+}
+#deprecated
+pub fn MapEntry::equal(Self, Self) -> Bool
+#deprecated
+pub fn MapEntry::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn MapEntry::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct MapSpec {
+  key : Int32
+  value : Int32
+}
+#deprecated
+pub fn MapSpec::equal(Self, Self) -> Bool
+#deprecated
+pub fn MapSpec::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn MapSpec::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct MetadataEnvelope {
+  doc : String?
+  aliases : Array[String]
+  examples : Array[String]
+  deprecated : String?
+  role : Role?
+}
+#deprecated
+pub fn MetadataEnvelope::equal(Self, Self) -> Bool
+#deprecated
+pub fn MetadataEnvelope::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn MetadataEnvelope::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct NamedFieldType {
+  name : String
+  body : Int32
+  metadata : MetadataEnvelope
+}
+#deprecated
+pub fn NamedFieldType::equal(Self, Self) -> Bool
+#deprecated
+pub fn NamedFieldType::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn NamedFieldType::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum NumericBound {
+  Signed(Int64)
+  Unsigned(UInt64)
+  FloatBits(UInt64)
+}
+#deprecated
+pub fn NumericBound::equal(Self, Self) -> Bool
+#deprecated
+pub fn NumericBound::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn NumericBound::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct NumericRestrictions {
+  min : NumericBound?
+  max : NumericBound?
+  unit : String?
+}
+#deprecated
+pub fn NumericRestrictions::equal(Self, Self) -> Bool
+#deprecated
+pub fn NumericRestrictions::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn NumericRestrictions::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum PathDirection {
+  INPUT
+  OUTPUT
+  IN_OUT
+}
+#deprecated
+pub fn PathDirection::equal(Self, Self) -> Bool
+pub fn PathDirection::from(Int32) -> Self
+#deprecated
+pub fn PathDirection::not_equal(Self, Self) -> Bool
+pub fn PathDirection::ordinal(Self) -> Int32
+#deprecated
+pub fn PathDirection::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum PathKind {
+  FILE
+  DIRECTORY
+  ANY
+}
+#deprecated
+pub fn PathKind::equal(Self, Self) -> Bool
+pub fn PathKind::from(Int32) -> Self
+#deprecated
+pub fn PathKind::not_equal(Self, Self) -> Bool
+pub fn PathKind::ordinal(Self) -> Int32
+#deprecated
+pub fn PathKind::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PathSpec {
+  direction : PathDirection
+  kind : PathKind
+  allowed_mime_types : Array[String]?
+  allowed_extensions : Array[String]?
+}
+#deprecated
+pub fn PathSpec::equal(Self, Self) -> Bool
+#deprecated
+pub fn PathSpec::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn PathSpec::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PermissionCard(Int32)
+pub fn PermissionCard::drop(Self) -> Unit
+#deprecated
+pub fn PermissionCard::equal(Self, Self) -> Bool
+#deprecated
+pub fn PermissionCard::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn PermissionCard::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PermissionCardSpec {
+  polymorphic : Bool
+}
+#deprecated
+pub fn PermissionCardSpec::equal(Self, Self) -> Bool
+#deprecated
+pub fn PermissionCardSpec::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn PermissionCardSpec::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PromiseId {
+  agent_id : AgentId
+  oplog_idx : UInt64
+}
+#deprecated
+pub fn PromiseId::equal(Self, Self) -> Bool
+#deprecated
+pub fn PromiseId::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn PromiseId::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct QuantitySpec {
+  base_unit : String
+  allowed_suffixes : Array[String]
+  min : QuantityValue?
+  max : QuantityValue?
+}
+#deprecated
+pub fn QuantitySpec::equal(Self, Self) -> Bool
+#deprecated
+pub fn QuantitySpec::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn QuantitySpec::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct QuantityValue {
+  mantissa : Int64
+  scale : Int32
+  unit : String
+}
+#deprecated
+pub fn QuantityValue::equal(Self, Self) -> Bool
+#deprecated
+pub fn QuantityValue::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn QuantityValue::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct QuotaToken(Int32)
+pub fn QuotaToken::drop(Self) -> Unit
+#deprecated
+pub fn QuotaToken::equal(Self, Self) -> Bool
+#deprecated
+pub fn QuotaToken::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn QuotaToken::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct QuotaTokenSpec {
+  resource_name : String?
+}
+#deprecated
+pub fn QuotaTokenSpec::equal(Self, Self) -> Bool
+#deprecated
+pub fn QuotaTokenSpec::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn QuotaTokenSpec::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ResultSpec {
+  ok : Int32?
+  err : Int32?
+}
+#deprecated
+pub fn ResultSpec::equal(Self, Self) -> Bool
+#deprecated
+pub fn ResultSpec::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn ResultSpec::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ResultValuePayload {
+  OkValue(Int32?)
+  ErrValue(Int32?)
+}
+#deprecated
+pub fn ResultValuePayload::equal(Self, Self) -> Bool
+#deprecated
+pub fn ResultValuePayload::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn ResultValuePayload::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Role {
+  Multimodal
+  UnstructuredText
+  UnstructuredBinary
+  Other(String)
+}
+#deprecated
+pub fn Role::equal(Self, Self) -> Bool
+#deprecated
+pub fn Role::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn Role::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SchemaGraph {
+  type_nodes : Array[SchemaTypeNode]
+  defs : Array[SchemaTypeDef]
+  root : Int32
+}
+#deprecated
+pub fn SchemaGraph::equal(Self, Self) -> Bool
+#deprecated
+pub fn SchemaGraph::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn SchemaGraph::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SchemaTypeBody {
+  RefType(Int32)
+  BoolType
+  S8Type(NumericRestrictions?)
+  S16Type(NumericRestrictions?)
+  S32Type(NumericRestrictions?)
+  S64Type(NumericRestrictions?)
+  U8Type(NumericRestrictions?)
+  U16Type(NumericRestrictions?)
+  U32Type(NumericRestrictions?)
+  U64Type(NumericRestrictions?)
+  F32Type(NumericRestrictions?)
+  F64Type(NumericRestrictions?)
+  CharType
+  StringType
+  RecordType(Array[NamedFieldType])
+  VariantType(Array[VariantCaseType])
+  EnumType(Array[String])
+  FlagsType(Array[String])
+  TupleType(Array[Int32])
+  ListType(Int32)
+  FixedListType(FixedListSpec)
+  MapType(MapSpec)
+  OptionType(Int32)
+  ResultType(ResultSpec)
+  TextType(TextRestrictions)
+  BinaryType(BinaryRestrictions)
+  PathType(PathSpec)
+  UrlType(UrlRestrictions)
+  UuidType
+  DatetimeType
+  DurationType
+  QuantityType(QuantitySpec)
+  UnionType(UnionSpec)
+  SecretType(SecretSpec)
+  QuotaTokenType(QuotaTokenSpec)
+  PermissionCardType(PermissionCardSpec)
+  FutureType(Int32?)
+  StreamType(Int32?)
+}
+#deprecated
+pub fn SchemaTypeBody::equal(Self, Self) -> Bool
+#deprecated
+pub fn SchemaTypeBody::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn SchemaTypeBody::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SchemaTypeDef {
+  id : String
+  name : String?
+  body : Int32
+}
+#deprecated
+pub fn SchemaTypeDef::equal(Self, Self) -> Bool
+#deprecated
+pub fn SchemaTypeDef::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn SchemaTypeDef::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SchemaTypeNode {
+  body : SchemaTypeBody
+  metadata : MetadataEnvelope
+}
+#deprecated
+pub fn SchemaTypeNode::equal(Self, Self) -> Bool
+#deprecated
+pub fn SchemaTypeNode::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn SchemaTypeNode::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SchemaValueNode {
+  BoolValue(Bool)
+  S8Value(Int32)
+  S16Value(Int32)
+  S32Value(Int32)
+  S64Value(Int64)
+  U8Value(Byte)
+  U16Value(UInt32)
+  U32Value(UInt32)
+  U64Value(UInt64)
+  F32Value(Float)
+  F64Value(Double)
+  CharValue(Char)
+  StringValue(String)
+  RecordValue(Array[Int32])
+  VariantValue(VariantValuePayload)
+  EnumValue(UInt32)
+  FlagsValue(Array[Bool])
+  TupleValue(Array[Int32])
+  ListValue(Array[Int32])
+  FixedListValue(Array[Int32])
+  MapValue(Array[MapEntry])
+  OptionValue(Int32?)
+  ResultValue(ResultValuePayload)
+  TextValue(TextValuePayload)
+  BinaryValue(BinaryValuePayload)
+  PathValue(String)
+  UrlValue(String)
+  UuidValue(Uuid)
+  DatetimeValue(Datetime)
+  DurationValue(DurationValuePayload)
+  QuantityValueNode(QuantityValue)
+  UnionValue(UnionValuePayload)
+  SecretValue(Secret)
+  QuotaTokenHandle(QuotaToken)
+  PermissionCardHandle(PermissionCard)
+  StreamValue(SchemaValueStream)
+}
+#deprecated
+pub fn SchemaValueNode::equal(Self, Self) -> Bool
+#deprecated
+pub fn SchemaValueNode::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn SchemaValueNode::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SchemaValueStream(Int32)
+pub fn SchemaValueStream::drop(Self) -> Unit
+#deprecated
+pub fn SchemaValueStream::equal(Self, Self) -> Bool
+#deprecated
+pub fn SchemaValueStream::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn SchemaValueStream::to_repr(Self) -> @debug.Repr
+pub async fn SchemaValueStream::unwrap(Self) -> @async-core.Stream[SchemaValueTree]
+pub async fn SchemaValueStream::wrap(@async-core.Stream[SchemaValueTree]) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SchemaValueTree {
+  value_nodes : Array[SchemaValueNode]
+  root : Int32
+}
+#deprecated
+pub fn SchemaValueTree::equal(Self, Self) -> Bool
+#deprecated
+pub fn SchemaValueTree::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn SchemaValueTree::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Secret(Int32)
+pub fn Secret::drop(Self) -> Unit
+#deprecated
+pub fn Secret::equal(Self, Self) -> Bool
+#deprecated
+pub fn Secret::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn Secret::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SecretSpec {
+  inner : Int32
+  category : String?
+}
+#deprecated
+pub fn SecretSpec::equal(Self, Self) -> Bool
+#deprecated
+pub fn SecretSpec::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn SecretSpec::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TextRestrictions {
+  languages : Array[String]?
+  min_length : UInt32?
+  max_length : UInt32?
+  regex : String?
+}
+#deprecated
+pub fn TextRestrictions::equal(Self, Self) -> Bool
+#deprecated
+pub fn TextRestrictions::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn TextRestrictions::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TextValuePayload {
+  text : String
+  language : String?
+}
+#deprecated
+pub fn TextValuePayload::equal(Self, Self) -> Bool
+#deprecated
+pub fn TextValuePayload::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn TextValuePayload::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TypedSchemaValue {
+  graph : SchemaGraph
+  value : SchemaValueTree
+}
+#deprecated
+pub fn TypedSchemaValue::equal(Self, Self) -> Bool
+#deprecated
+pub fn TypedSchemaValue::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn TypedSchemaValue::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct UnionBranch {
+  tag : String
+  body : Int32
+  discriminator : DiscriminatorRule
+  metadata : MetadataEnvelope
+}
+#deprecated
+pub fn UnionBranch::equal(Self, Self) -> Bool
+#deprecated
+pub fn UnionBranch::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn UnionBranch::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct UnionSpec {
+  branches : Array[UnionBranch]
+}
+#deprecated
+pub fn UnionSpec::equal(Self, Self) -> Bool
+#deprecated
+pub fn UnionSpec::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn UnionSpec::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct UnionValuePayload {
+  tag : String
+  body : Int32
+}
+#deprecated
+pub fn UnionValuePayload::equal(Self, Self) -> Bool
+#deprecated
+pub fn UnionValuePayload::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn UnionValuePayload::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct UrlRestrictions {
+  allowed_schemes : Array[String]?
+  allowed_hosts : Array[String]?
+}
+#deprecated
+pub fn UrlRestrictions::equal(Self, Self) -> Bool
+#deprecated
+pub fn UrlRestrictions::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn UrlRestrictions::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Uuid {
+  high_bits : UInt64
+  low_bits : UInt64
+}
+#deprecated
+pub fn Uuid::equal(Self, Self) -> Bool
+#deprecated
+pub fn Uuid::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn Uuid::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct VariantCaseType {
+  name : String
+  payload : Int32?
+  metadata : MetadataEnvelope
+}
+#deprecated
+pub fn VariantCaseType::equal(Self, Self) -> Bool
+#deprecated
+pub fn VariantCaseType::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn VariantCaseType::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct VariantValuePayload {
+  case : UInt32
+  payload : Int32?
+}
+#deprecated
+pub fn VariantValuePayload::equal(Self, Self) -> Bool
+#deprecated
+pub fn VariantValuePayload::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn VariantValuePayload::to_repr(Self) -> @debug.Repr
+
+// Type aliases
+
+// Traits

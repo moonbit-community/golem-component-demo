@@ -1,5 +1,5 @@
 import {
-  "moonbit-community/golem_demo/interface/golem/rpc/types",
+  "moonbit-community/golem_demo/interface/golem/core/types",
 }
 
 warnings = "-44"

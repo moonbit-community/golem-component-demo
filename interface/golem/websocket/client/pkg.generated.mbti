@@ -1,0 +1,84 @@
+// Generated file, DON'T EDIT IT
+package "moonbit-community/golem_demo/interface/golem/websocket/client"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub(all) suberror Error_ {
+  ConnectionFailure(String)
+  SendFailure(String)
+  ReceiveFailure(String)
+  ProtocolError(String)
+  Closed(CloseInfo?)
+  Other(String)
+  SessionLost
+}
+#deprecated
+pub fn Error_::equal(Self, Self) -> Bool
+#deprecated
+pub fn Error_::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn Error_::to_repr(Self) -> @debug.Repr
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct CloseInfo {
+  code : UInt32
+  reason : String
+}
+#deprecated
+pub fn CloseInfo::equal(Self, Self) -> Bool
+#deprecated
+pub fn CloseInfo::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn CloseInfo::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Message {
+  Text(String)
+  Binary(FixedArray[Byte])
+}
+#deprecated
+pub fn Message::equal(Self, Self) -> Bool
+#deprecated
+pub fn Message::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn Message::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ReconstructionPolicy {
+  RECONNECT_AUTOMATICALLY
+  REPORT_CONNECTION_LOSS
+}
+#deprecated
+pub fn ReconstructionPolicy::equal(Self, Self) -> Bool
+pub fn ReconstructionPolicy::from(Int32) -> Self
+#deprecated
+pub fn ReconstructionPolicy::not_equal(Self, Self) -> Bool
+pub fn ReconstructionPolicy::ordinal(Self) -> Int32
+#deprecated
+pub fn ReconstructionPolicy::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct WebsocketConnection(Int32)
+pub fn WebsocketConnection::close(Self, UInt32?, String?) -> Result[Unit, Error_]
+pub fn WebsocketConnection::connect(String, Array[(String, String)]?, ReconstructionPolicy?) -> Result[Self, Error_]
+pub fn WebsocketConnection::drop(Self) -> Unit
+#deprecated
+pub fn WebsocketConnection::equal(Self, Self) -> Bool
+#deprecated
+pub fn WebsocketConnection::not_equal(Self, Self) -> Bool
+pub async fn WebsocketConnection::receive(Self) -> Result[Message, Error_]
+pub async fn WebsocketConnection::receive_with_timeout(Self, UInt64) -> Result[Message?, Error_]
+pub fn WebsocketConnection::send(Self, Message) -> Result[Unit, Error_]
+#deprecated
+pub fn WebsocketConnection::to_repr(Self) -> @debug.Repr
+
+// Type aliases
+
+// Traits

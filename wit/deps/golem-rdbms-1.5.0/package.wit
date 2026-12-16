@@ -1,0 +1,563 @@
+/// Copyright 2024-2025 Golem Cloud
+///
+/// Licensed under the Golem Source License v1.0 (the "License");
+/// you may not use this file except in compliance with the License.
+/// You may obtain a copy of the License at
+///
+///     http://license.golem.cloud/LICENSE
+///
+/// Unless required by applicable law or agreed to in writing, software
+/// distributed under the License is distributed on an "AS IS" BASIS,
+/// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+/// See the License for the specific language governing permissions and
+/// limitations under the License.
+package golem:rdbms@1.5.0;
+
+interface ignite2 {
+  /// ── Error ──────────────────────────────────────────────────────────────────
+  variant error {
+    connection-failure(string),
+    query-parameter-failure(string),
+    query-execution-failure(string),
+    query-response-failure(string),
+    other(string),
+    /// The resident transaction or result stream cannot be resumed. Recorded results
+    /// remain valid; this does not prove that an earlier write failed.
+    resource-lost(string),
+  }
+
+  /// ── Value types (maps 1-to-1 onto ignite_client::IgniteValue) ─────────────
+  variant db-value {
+    db-null,
+    db-boolean(bool),
+    db-byte(s8),
+    db-short(s16),
+    db-int(s32),
+    db-long(s64),
+    db-float(f32),
+    db-double(f64),
+    /// 16-bit Unicode code unit (Java char).
+    db-char(u16),
+    db-string(string),
+    db-uuid(tuple<u64, u64>),
+    /// Milliseconds since Unix epoch (UTC).
+    db-date(s64),
+    /// (milliseconds since epoch, sub-millisecond nanoseconds 0..999_999).
+    db-timestamp(tuple<s64, s32>),
+    /// Nanoseconds since midnight.
+    db-time(s64),
+    db-decimal(string),
+    db-byte-array(list<u8>),
+  }
+
+  /// ── Metadata ───────────────────────────────────────────────────────────────
+  record db-column {
+    ordinal: u64,
+    name: string,
+  }
+
+  record db-row {
+    values: list<db-value>,
+  }
+
+  record db-result {
+    columns: list<db-column>,
+    rows: list<db-row>,
+  }
+
+  /// ── Resources ──────────────────────────────────────────────────────────────
+  resource db-result-stream {
+    get-columns: func() -> result<list<db-column>, error>;
+    get-next: func() -> result<option<list<db-row>>, error>;
+  }
+
+  resource db-transaction {
+    query: func(statement: string, params: list<db-value>) -> result<db-result, error>;
+    query-stream: func(statement: string, params: list<db-value>) -> result<db-result-stream, error>;
+    execute: func(statement: string, params: list<db-value>) -> result<s64, error>;
+    commit: func() -> result<_, error>;
+    rollback: func() -> result<_, error>;
+  }
+
+  resource db-connection {
+    /// Open a connection to an Apache Ignite 2.x node.
+    ///
+    /// Address format: `ignite://[user:pass@]host:port[?pool_size=N&tls=true]`
+    /// Default port: 10800.
+    open: static func(address: string) -> result<db-connection, error>;
+    query: func(statement: string, params: list<db-value>) -> result<db-result, error>;
+    query-stream: func(statement: string, params: list<db-value>) -> result<db-result-stream, error>;
+    execute: func(statement: string, params: list<db-value>) -> result<s64, error>;
+    begin-transaction: func() -> result<db-transaction, error>;
+  }
+}
+
+interface types {
+  record uuid {
+    high-bits: u64,
+    low-bits: u64,
+  }
+
+  variant ip-address {
+    ipv4(tuple<u8, u8, u8, u8>),
+    ipv6(tuple<u16, u16, u16, u16, u16, u16, u16, u16>),
+  }
+
+  record mac-address {
+    octets: tuple<u8, u8, u8, u8, u8, u8>,
+  }
+
+  record date {
+    year: s32,
+    month: u8,
+    day: u8,
+  }
+
+  record time {
+    hour: u8,
+    minute: u8,
+    second: u8,
+    nanosecond: u32,
+  }
+
+  record timestamp {
+    date: date,
+    time: time,
+  }
+
+  record timestamptz {
+    timestamp: timestamp,
+    offset: s32,
+  }
+
+  record timetz {
+    time: time,
+    offset: s32,
+  }
+}
+
+interface mysql {
+  use types.{date, time, timestamp};
+
+  variant error {
+    connection-failure(string),
+    query-parameter-failure(string),
+    query-execution-failure(string),
+    query-response-failure(string),
+    other(string),
+    /// The resident transaction or result stream cannot be resumed. Recorded results
+    /// remain valid; this does not prove that an earlier write failed.
+    resource-lost(string),
+  }
+
+  variant db-column-type {
+    boolean,
+    tinyint,
+    smallint,
+    mediumint,
+    int,
+    bigint,
+    tinyint-unsigned,
+    smallint-unsigned,
+    mediumint-unsigned,
+    int-unsigned,
+    bigint-unsigned,
+    float,
+    double,
+    decimal,
+    date,
+    datetime,
+    timestamp,
+    time,
+    year,
+    fixchar,
+    varchar,
+    tinytext,
+    text,
+    mediumtext,
+    longtext,
+    binary,
+    varbinary,
+    tinyblob,
+    blob,
+    mediumblob,
+    longblob,
+    enumeration,
+    set,
+    bit,
+    json,
+  }
+
+  record db-column {
+    ordinal: u64,
+    name: string,
+    db-type: db-column-type,
+    db-type-name: string,
+  }
+
+  /// Value descriptor for a single database value
+  variant db-value {
+    boolean(bool),
+    tinyint(s8),
+    smallint(s16),
+    mediumint(s32),
+    int(s32),
+    bigint(s64),
+    tinyint-unsigned(u8),
+    smallint-unsigned(u16),
+    mediumint-unsigned(u32),
+    int-unsigned(u32),
+    bigint-unsigned(u64),
+    float(f32),
+    double(f64),
+    decimal(string),
+    date(date),
+    datetime(timestamp),
+    timestamp(timestamp),
+    time(time),
+    year(u16),
+    fixchar(string),
+    varchar(string),
+    tinytext(string),
+    text(string),
+    mediumtext(string),
+    longtext(string),
+    binary(list<u8>),
+    varbinary(list<u8>),
+    tinyblob(list<u8>),
+    blob(list<u8>),
+    mediumblob(list<u8>),
+    longblob(list<u8>),
+    enumeration(string),
+    set(string),
+    bit(list<bool>),
+    json(string),
+    null,
+  }
+
+  /// A single row of values
+  record db-row {
+    values: list<db-value>,
+  }
+
+  record db-result {
+    columns: list<db-column>,
+    rows: list<db-row>,
+  }
+
+  /// A potentially very large and lazy stream of rows:
+  resource db-result-stream {
+    get-columns: func() -> result<list<db-column>, error>;
+    get-next: func() -> result<option<list<db-row>>, error>;
+  }
+
+  resource db-connection {
+    open: static func(address: string) -> result<db-connection, error>;
+    query: func(statement: string, params: list<db-value>) -> result<db-result, error>;
+    query-stream: func(statement: string, params: list<db-value>) -> result<db-result-stream, error>;
+    execute: func(statement: string, params: list<db-value>) -> result<u64, error>;
+    begin-transaction: func() -> result<db-transaction, error>;
+  }
+
+  resource db-transaction {
+    query: func(statement: string, params: list<db-value>) -> result<db-result, error>;
+    query-stream: func(statement: string, params: list<db-value>) -> result<db-result-stream, error>;
+    execute: func(statement: string, params: list<db-value>) -> result<u64, error>;
+    commit: func() -> result<_, error>;
+    rollback: func() -> result<_, error>;
+  }
+}
+
+interface postgres {
+  use types.{date, time, timetz, timestamp, timestamptz, uuid, ip-address, mac-address};
+
+  variant error {
+    connection-failure(string),
+    query-parameter-failure(string),
+    query-execution-failure(string),
+    query-response-failure(string),
+    other(string),
+    /// The resident transaction or result stream cannot be resumed. Recorded results
+    /// remain valid; this does not prove that an earlier write failed.
+    resource-lost(string),
+  }
+
+  record interval {
+    months: s32,
+    days: s32,
+    microseconds: s64,
+  }
+
+  variant int4bound {
+    included(s32),
+    excluded(s32),
+    unbounded,
+  }
+
+  variant int8bound {
+    included(s64),
+    excluded(s64),
+    unbounded,
+  }
+
+  variant numbound {
+    included(string),
+    excluded(string),
+    unbounded,
+  }
+
+  variant tsbound {
+    included(timestamp),
+    excluded(timestamp),
+    unbounded,
+  }
+
+  variant tstzbound {
+    included(timestamptz),
+    excluded(timestamptz),
+    unbounded,
+  }
+
+  variant datebound {
+    included(date),
+    excluded(date),
+    unbounded,
+  }
+
+  record int4range {
+    start: int4bound,
+    end: int4bound,
+  }
+
+  record int8range {
+    start: int8bound,
+    end: int8bound,
+  }
+
+  record numrange {
+    start: numbound,
+    end: numbound,
+  }
+
+  record tsrange {
+    start: tsbound,
+    end: tsbound,
+  }
+
+  record tstzrange {
+    start: tstzbound,
+    end: tstzbound,
+  }
+
+  record daterange {
+    start: datebound,
+    end: datebound,
+  }
+
+  record enumeration-type {
+    name: string,
+  }
+
+  record enumeration {
+    name: string,
+    value: string,
+  }
+
+  record sparse-vec {
+    dim: s32,
+    indices: list<s32>,
+    values: list<f32>,
+  }
+
+  resource lazy-db-value {
+    constructor(value: db-value);
+    get: func() -> db-value;
+  }
+
+  record composite {
+    name: string,
+    values: list<lazy-db-value>,
+  }
+
+  record domain {
+    name: string,
+    value: lazy-db-value,
+  }
+
+  variant value-bound {
+    included(lazy-db-value),
+    excluded(lazy-db-value),
+    unbounded,
+  }
+
+  record values-range {
+    start: value-bound,
+    end: value-bound,
+  }
+
+  record range {
+    name: string,
+    value: values-range,
+  }
+
+  variant db-value {
+    character(s8),
+    int2(s16),
+    int4(s32),
+    int8(s64),
+    float4(f32),
+    float8(f64),
+    numeric(string),
+    boolean(bool),
+    text(string),
+    varchar(string),
+    bpchar(string),
+    timestamp(timestamp),
+    timestamptz(timestamptz),
+    date(date),
+    time(time),
+    timetz(timetz),
+    interval(interval),
+    bytea(list<u8>),
+    json(string),
+    jsonb(string),
+    jsonpath(string),
+    xml(string),
+    uuid(uuid),
+    inet(ip-address),
+    cidr(ip-address),
+    macaddr(mac-address),
+    bit(list<bool>),
+    varbit(list<bool>),
+    int4range(int4range),
+    int8range(int8range),
+    numrange(numrange),
+    tsrange(tsrange),
+    tstzrange(tstzrange),
+    daterange(daterange),
+    money(s64),
+    oid(u32),
+    enumeration(enumeration),
+    composite(composite),
+    domain(domain),
+    array(list<lazy-db-value>),
+    range(range),
+    null,
+    vector(list<f32>),
+    halfvec(list<f32>),
+    sparsevec(sparse-vec),
+  }
+
+  resource lazy-db-column-type {
+    constructor(value: db-column-type);
+    get: func() -> db-column-type;
+  }
+
+  record composite-type {
+    name: string,
+    attributes: list<tuple<string, lazy-db-column-type>>,
+  }
+
+  record domain-type {
+    name: string,
+    base-type: lazy-db-column-type,
+  }
+
+  record range-type {
+    name: string,
+    base-type: lazy-db-column-type,
+  }
+
+  variant db-column-type {
+    character,
+    int2,
+    int4,
+    int8,
+    float4,
+    float8,
+    numeric,
+    boolean,
+    text,
+    varchar,
+    bpchar,
+    timestamp,
+    timestamptz,
+    date,
+    time,
+    timetz,
+    interval,
+    bytea,
+    uuid,
+    xml,
+    json,
+    jsonb,
+    jsonpath,
+    inet,
+    cidr,
+    macaddr,
+    bit,
+    varbit,
+    int4range,
+    int8range,
+    numrange,
+    tsrange,
+    tstzrange,
+    daterange,
+    money,
+    oid,
+    enumeration(enumeration-type),
+    composite(composite-type),
+    domain(domain-type),
+    array(lazy-db-column-type),
+    range(range-type),
+    vector,
+    halfvec,
+    sparsevec,
+  }
+
+  record db-column {
+    ordinal: u64,
+    name: string,
+    db-type: db-column-type,
+    db-type-name: string,
+  }
+
+  /// A single row of values
+  record db-row {
+    values: list<db-value>,
+  }
+
+  record db-result {
+    columns: list<db-column>,
+    rows: list<db-row>,
+  }
+
+  /// A potentially very large and lazy stream of rows:
+  resource db-result-stream {
+    get-columns: func() -> result<list<db-column>, error>;
+    get-next: func() -> result<option<list<db-row>>, error>;
+  }
+
+  resource db-connection {
+    open: static func(address: string) -> result<db-connection, error>;
+    query: func(statement: string, params: list<db-value>) -> result<db-result, error>;
+    query-stream: func(statement: string, params: list<db-value>) -> result<db-result-stream, error>;
+    execute: func(statement: string, params: list<db-value>) -> result<u64, error>;
+    begin-transaction: func() -> result<db-transaction, error>;
+  }
+
+  resource db-transaction {
+    query: func(statement: string, params: list<db-value>) -> result<db-result, error>;
+    query-stream: func(statement: string, params: list<db-value>) -> result<db-result-stream, error>;
+    execute: func(statement: string, params: list<db-value>) -> result<u64, error>;
+    commit: func() -> result<_, error>;
+    rollback: func() -> result<_, error>;
+  }
+}
+
+world imports {
+  import types;
+  import postgres;
+  import mysql;
+  import ignite2;
+}
