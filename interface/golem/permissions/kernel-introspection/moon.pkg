@@ -1,0 +1,5 @@
+import {
+  "moonbit-community/golem_demo/interface/golem/permissions/types",
+}
+
+warnings = "-44"

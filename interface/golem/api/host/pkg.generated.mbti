@@ -1,134 +1,163 @@
-// Generated using `moon info`, DON'T EDIT IT
-package "peter-jerry-ye/golem/interface/golem/api/host"
+// Generated file, DON'T EDIT IT
+package "moonbit-community/golem_demo/interface/golem/api/host"
 
-import(
-  "peter-jerry-ye/golem/interface/golem/rpc/types"
-  "peter-jerry-ye/golem/interface/wasi/io/poll"
-)
+import {
+  "moonbit-community/golem_demo/interface/golem/core/types",
+  "moonbitlang/core/debug",
+}
 
 // Values
-fn complete_promise(PromiseId, FixedArray[Byte]) -> Bool
+pub fn complete_promise(@types.PromiseId, FixedArray[Byte]) -> Bool
 
-fn create_promise() -> PromiseId
+pub fn create_promise() -> @types.PromiseId
 
-fn fork(String) -> ForkResult
+pub fn fork() -> Result[ForkResult, AgentOperationError]
 
-fn fork_agent(@types.AgentId, @types.AgentId, UInt64) -> Unit
+pub fn fork_agent(@types.AgentId, @types.AgentId, UInt64) -> Result[Unit, AgentOperationError]
 
-fn generate_idempotency_key() -> @types.Uuid
+pub fn generate_idempotency_key() -> @types.Uuid
 
-fn get_agent_metadata(@types.AgentId) -> AgentMetadata?
+pub fn get_agent_metadata(@types.AgentId) -> AgentMetadata?
 
-fn get_idempotence_mode() -> Bool
+pub fn get_promise(@types.PromiseId) -> GetPromiseResult
 
-fn get_oplog_index() -> UInt64
+pub fn get_self_metadata() -> Result[AgentMetadata, AgentOperationError]
 
-fn get_oplog_persistence_level() -> PersistenceLevel
+pub fn oplog_commit(Byte) -> Unit
 
-fn get_promise(PromiseId) -> GetPromiseResult
+pub fn resolve_agent_id(String, String) -> @types.AgentId?
 
-fn get_retry_policy() -> RetryPolicy
+pub fn resolve_agent_id_strict(String, String) -> @types.AgentId?
 
-fn get_self_metadata() -> AgentMetadata
+pub fn resolve_component_id(String) -> @types.ComponentId?
 
-fn mark_begin_operation() -> UInt64
+pub fn revert_agent(@types.AgentId, RevertAgentTarget) -> Result[Unit, AgentOperationError]
 
-fn mark_end_operation(UInt64) -> Unit
+pub fn trap(String) -> Unit
 
-fn oplog_commit(Byte) -> Unit
-
-fn resolve_agent_id(String, String) -> @types.AgentId?
-
-fn resolve_agent_id_strict(String, String) -> @types.AgentId?
-
-fn resolve_component_id(String) -> @types.ComponentId?
-
-fn revert_agent(@types.AgentId, RevertAgentTarget) -> Unit
-
-fn set_idempotence_mode(Bool) -> Unit
-
-fn set_oplog_index(UInt64) -> Unit
-
-fn set_oplog_persistence_level(PersistenceLevel) -> Unit
-
-fn set_retry_policy(RetryPolicy) -> Unit
-
-fn update_agent(@types.AgentId, UInt64, UpdateMode) -> Unit
+pub fn update_agent(@types.AgentId, UInt64, UpdateMode) -> Result[Unit, AgentOperationError]
 
 // Errors
+#derive(Eq, @debug.Debug)
+pub(all) suberror AgentOperationError {
+  PermissionDenied
+  BackendError(String)
+}
+#deprecated
+pub fn AgentOperationError::equal(Self, Self) -> Bool
+#deprecated
+pub fn AgentOperationError::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn AgentOperationError::to_repr(Self) -> @debug.Repr
 
 // Types and methods
-pub(all) struct AccountId {
-  value : String
-}
-impl Eq for AccountId
-impl Show for AccountId
-
+#derive(Eq, @debug.Debug)
 pub(all) struct AgentAllFilter {
   filters : Array[AgentPropertyFilter]
 }
-impl Eq for AgentAllFilter
-impl Show for AgentAllFilter
+#deprecated
+pub fn AgentAllFilter::equal(Self, Self) -> Bool
+#deprecated
+pub fn AgentAllFilter::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn AgentAllFilter::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct AgentAnyFilter {
   filters : Array[AgentAllFilter]
 }
-impl Eq for AgentAnyFilter
-impl Show for AgentAnyFilter
+#deprecated
+pub fn AgentAnyFilter::equal(Self, Self) -> Bool
+#deprecated
+pub fn AgentAnyFilter::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn AgentAnyFilter::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct AgentConfigVarsFilter {
   name : String
   comparator : StringFilterComparator
   value : String
 }
-impl Eq for AgentConfigVarsFilter
-impl Show for AgentConfigVarsFilter
+#deprecated
+pub fn AgentConfigVarsFilter::equal(Self, Self) -> Bool
+#deprecated
+pub fn AgentConfigVarsFilter::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn AgentConfigVarsFilter::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct AgentCreatedAtFilter {
   comparator : FilterComparator
   value : UInt64
 }
-impl Eq for AgentCreatedAtFilter
-impl Show for AgentCreatedAtFilter
+#deprecated
+pub fn AgentCreatedAtFilter::equal(Self, Self) -> Bool
+#deprecated
+pub fn AgentCreatedAtFilter::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn AgentCreatedAtFilter::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct AgentEnvFilter {
   name : String
   comparator : StringFilterComparator
   value : String
 }
-impl Eq for AgentEnvFilter
-impl Show for AgentEnvFilter
+#deprecated
+pub fn AgentEnvFilter::equal(Self, Self) -> Bool
+#deprecated
+pub fn AgentEnvFilter::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn AgentEnvFilter::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct AgentMetadata {
   agent_id : @types.AgentId
   args : Array[String]
   env : Array[(String, String)]
-  config_vars : Array[(String, String)]
+  config : Array[(String, String)]
   status : AgentStatus
-  component_version : UInt64
+  component_revision : UInt64
   retry_count : UInt64
+  environment_id : EnvironmentId
 }
-impl Eq for AgentMetadata
-impl Show for AgentMetadata
+#deprecated
+pub fn AgentMetadata::equal(Self, Self) -> Bool
+#deprecated
+pub fn AgentMetadata::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn AgentMetadata::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct AgentNameFilter {
   comparator : StringFilterComparator
   value : String
 }
-impl Eq for AgentNameFilter
-impl Show for AgentNameFilter
+#deprecated
+pub fn AgentNameFilter::equal(Self, Self) -> Bool
+#deprecated
+pub fn AgentNameFilter::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn AgentNameFilter::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum AgentPropertyFilter {
   Name(AgentNameFilter)
   Status(AgentStatusFilter)
   Version(AgentVersionFilter)
   CreatedAt(AgentCreatedAtFilter)
   Env(AgentEnvFilter)
-  WasiConfigVars(AgentConfigVarsFilter)
+  Config(AgentConfigVarsFilter)
 }
-impl Eq for AgentPropertyFilter
-impl Show for AgentPropertyFilter
+#deprecated
+pub fn AgentPropertyFilter::equal(Self, Self) -> Bool
+#deprecated
+pub fn AgentPropertyFilter::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn AgentPropertyFilter::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum AgentStatus {
   RUNNING
   IDLE
@@ -138,25 +167,51 @@ pub(all) enum AgentStatus {
   FAILED
   EXITED
 }
-fn AgentStatus::from(Int) -> Self
-fn AgentStatus::ordinal(Self) -> Int
-impl Eq for AgentStatus
-impl Show for AgentStatus
+#deprecated
+pub fn AgentStatus::equal(Self, Self) -> Bool
+pub fn AgentStatus::from(Int32) -> Self
+#deprecated
+pub fn AgentStatus::not_equal(Self, Self) -> Bool
+pub fn AgentStatus::ordinal(Self) -> Int32
+#deprecated
+pub fn AgentStatus::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct AgentStatusFilter {
   comparator : FilterComparator
   value : AgentStatus
 }
-impl Eq for AgentStatusFilter
-impl Show for AgentStatusFilter
+#deprecated
+pub fn AgentStatusFilter::equal(Self, Self) -> Bool
+#deprecated
+pub fn AgentStatusFilter::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn AgentStatusFilter::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct AgentVersionFilter {
   comparator : FilterComparator
   value : UInt64
 }
-impl Eq for AgentVersionFilter
-impl Show for AgentVersionFilter
+#deprecated
+pub fn AgentVersionFilter::equal(Self, Self) -> Bool
+#deprecated
+pub fn AgentVersionFilter::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn AgentVersionFilter::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
+pub(all) struct EnvironmentId {
+  uuid : @types.Uuid
+}
+#deprecated
+pub fn EnvironmentId::equal(Self, Self) -> Bool
+#deprecated
+pub fn EnvironmentId::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn EnvironmentId::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
 pub(all) enum FilterComparator {
   EQUAL
   NOT_EQUAL
@@ -165,76 +220,86 @@ pub(all) enum FilterComparator {
   LESS_EQUAL
   LESS
 }
-fn FilterComparator::from(Int) -> Self
-fn FilterComparator::ordinal(Self) -> Int
-impl Eq for FilterComparator
-impl Show for FilterComparator
+#deprecated
+pub fn FilterComparator::equal(Self, Self) -> Bool
+pub fn FilterComparator::from(Int32) -> Self
+#deprecated
+pub fn FilterComparator::not_equal(Self, Self) -> Bool
+pub fn FilterComparator::ordinal(Self) -> Int32
+#deprecated
+pub fn FilterComparator::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
+pub(all) struct ForkDetails {
+  forked_phantom_id : @types.Uuid
+}
+#deprecated
+pub fn ForkDetails::equal(Self, Self) -> Bool
+#deprecated
+pub fn ForkDetails::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn ForkDetails::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
 pub(all) enum ForkResult {
-  ORIGINAL
-  FORKED
+  Original(ForkDetails)
+  Forked(ForkDetails)
 }
-fn ForkResult::from(Int) -> Self
-fn ForkResult::ordinal(Self) -> Int
-impl Eq for ForkResult
-impl Show for ForkResult
-
-pub(all) struct GetAgents(Int)
-fn GetAgents::drop(Self) -> Unit
-fn GetAgents::get_agents(@types.ComponentId, AgentAnyFilter?, Bool) -> Self
-fn GetAgents::get_next(Self) -> Array[AgentMetadata]?
 #deprecated
-fn GetAgents::inner(Self) -> Int
-impl Eq for GetAgents
-impl Show for GetAgents
-
-pub(all) struct GetPromiseResult(Int)
-fn GetPromiseResult::drop(Self) -> Unit
-fn GetPromiseResult::get(Self) -> FixedArray[Byte]?
+pub fn ForkResult::equal(Self, Self) -> Bool
 #deprecated
-fn GetPromiseResult::inner(Self) -> Int
-fn GetPromiseResult::subscribe(Self) -> @poll.Pollable
-impl Eq for GetPromiseResult
-impl Show for GetPromiseResult
+pub fn ForkResult::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn ForkResult::to_repr(Self) -> @debug.Repr
 
-pub(all) enum PersistenceLevel {
-  PersistNothing
-  PersistRemoteSideEffects
-  Smart
-}
-impl Eq for PersistenceLevel
-impl Show for PersistenceLevel
+#derive(Eq, @debug.Debug)
+pub(all) struct GetAgents(Int32)
+pub fn GetAgents::drop(Self) -> Unit
+#deprecated
+pub fn GetAgents::equal(Self, Self) -> Bool
+pub fn GetAgents::get_agents(@types.ComponentId, AgentAnyFilter?, Bool) -> Self
+pub fn GetAgents::get_next(Self) -> Result[Array[AgentMetadata]?, AgentOperationError]
+#deprecated
+pub fn GetAgents::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn GetAgents::to_repr(Self) -> @debug.Repr
 
-pub(all) struct ProjectId {
-  uuid : @types.Uuid
-}
-impl Eq for ProjectId
-impl Show for ProjectId
+#derive(Eq, @debug.Debug)
+pub(all) struct GetPromiseResult(Int32)
+pub fn GetPromiseResult::drop(Self) -> Unit
+#deprecated
+pub fn GetPromiseResult::equal(Self, Self) -> Bool
+pub async fn GetPromiseResult::get(Self) -> FixedArray[Byte]
+#deprecated
+pub fn GetPromiseResult::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn GetPromiseResult::to_repr(Self) -> @debug.Repr
 
-pub(all) struct PromiseId {
-  agent_id : @types.AgentId
-  oplog_idx : UInt64
-}
-impl Eq for PromiseId
-impl Show for PromiseId
-
-pub(all) struct RetryPolicy {
-  max_attempts : UInt
-  min_delay : UInt64
-  max_delay : UInt64
-  multiplier : Double
-  max_jitter_factor : Double?
-}
-impl Eq for RetryPolicy
-impl Show for RetryPolicy
-
+#derive(Eq, @debug.Debug)
 pub(all) enum RevertAgentTarget {
   RevertToOplogIndex(UInt64)
   RevertLastInvocations(UInt64)
 }
-impl Eq for RevertAgentTarget
-impl Show for RevertAgentTarget
+#deprecated
+pub fn RevertAgentTarget::equal(Self, Self) -> Bool
+#deprecated
+pub fn RevertAgentTarget::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn RevertAgentTarget::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
+pub(all) struct Snapshot {
+  payload : FixedArray[Byte]
+  mime_type : String
+}
+#deprecated
+pub fn Snapshot::equal(Self, Self) -> Bool
+#deprecated
+pub fn Snapshot::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn Snapshot::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
 pub(all) enum StringFilterComparator {
   EQUAL
   NOT_EQUAL
@@ -242,21 +307,29 @@ pub(all) enum StringFilterComparator {
   NOT_LIKE
   STARTS_WITH
 }
-fn StringFilterComparator::from(Int) -> Self
-fn StringFilterComparator::ordinal(Self) -> Int
-impl Eq for StringFilterComparator
-impl Show for StringFilterComparator
+#deprecated
+pub fn StringFilterComparator::equal(Self, Self) -> Bool
+pub fn StringFilterComparator::from(Int32) -> Self
+#deprecated
+pub fn StringFilterComparator::not_equal(Self, Self) -> Bool
+pub fn StringFilterComparator::ordinal(Self) -> Int32
+#deprecated
+pub fn StringFilterComparator::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum UpdateMode {
   AUTOMATIC
   SNAPSHOT_BASED
 }
-fn UpdateMode::from(Int) -> Self
-fn UpdateMode::ordinal(Self) -> Int
-impl Eq for UpdateMode
-impl Show for UpdateMode
+#deprecated
+pub fn UpdateMode::equal(Self, Self) -> Bool
+pub fn UpdateMode::from(Int32) -> Self
+#deprecated
+pub fn UpdateMode::not_equal(Self, Self) -> Bool
+pub fn UpdateMode::ordinal(Self) -> Int32
+#deprecated
+pub fn UpdateMode::to_repr(Self) -> @debug.Repr
 
 // Type aliases
 
 // Traits
-

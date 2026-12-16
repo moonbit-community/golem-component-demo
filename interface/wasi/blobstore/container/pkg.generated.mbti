@@ -1,42 +1,37 @@
-// Generated using `moon info`, DON'T EDIT IT
-package "peter-jerry-ye/golem/interface/wasi/blobstore/container"
+// Generated file, DON'T EDIT IT
+package "moonbit-community/golem_demo/interface/wasi/blobstore/container"
 
-import(
-  "peter-jerry-ye/golem/interface/wasi/blobstore/types"
-)
+import {
+  "moonbit-community/golem_demo/async-core",
+  "moonbit-community/golem_demo/interface/wasi/blobstore/types",
+  "moonbitlang/core/debug",
+}
 
 // Values
 
 // Errors
 
 // Types and methods
-pub(all) struct Container(Int)
-fn Container::clear(Self) -> Result[Unit, String]
-fn Container::delete_object(Self, String) -> Result[Unit, String]
-fn Container::delete_objects(Self, Array[String]) -> Result[Unit, String]
-fn Container::drop(Self) -> Unit
-fn Container::get_data(Self, String, UInt64, UInt64) -> Result[@types.IncomingValue, String]
-fn Container::has_object(Self, String) -> Result[Bool, String]
-fn Container::info(Self) -> Result[@types.ContainerMetadata, String]
+#derive(Eq, @debug.Debug)
+pub(all) struct Container(Int32)
+pub fn Container::clear(Self) -> Result[Unit, String]
+pub fn Container::delete_object(Self, String) -> Result[Unit, String]
+pub fn Container::delete_objects(Self, Array[String]) -> Result[Unit, String]
+pub fn Container::drop(Self) -> Unit
 #deprecated
-fn Container::inner(Self) -> Int
-fn Container::list_objects(Self) -> Result[StreamObjectNames, String]
-fn Container::name(Self) -> Result[String, String]
-fn Container::object_info(Self, String) -> Result[@types.ObjectMetadata, String]
-fn Container::write_data(Self, String, @types.OutgoingValue) -> Result[Unit, String]
-impl Eq for Container
-impl Show for Container
-
-pub(all) struct StreamObjectNames(Int)
-fn StreamObjectNames::drop(Self) -> Unit
+pub fn Container::equal(Self, Self) -> Bool
+pub fn Container::get_data(Self, String, UInt64, UInt64) -> Result[@types.IncomingValue, String]
+pub fn Container::has_object(Self, String) -> Result[Bool, String]
+pub fn Container::info(Self) -> Result[@types.ContainerMetadata, String]
+pub fn Container::list_objects(Self) -> Result[@async-core.Stream[String], String]
+pub fn Container::name(Self) -> Result[String, String]
 #deprecated
-fn StreamObjectNames::inner(Self) -> Int
-fn StreamObjectNames::read_stream_object_names(Self, UInt64) -> Result[(Array[String], Bool), String]
-fn StreamObjectNames::skip_stream_object_names(Self, UInt64) -> Result[(UInt64, Bool), String]
-impl Eq for StreamObjectNames
-impl Show for StreamObjectNames
+pub fn Container::not_equal(Self, Self) -> Bool
+pub fn Container::object_info(Self, String) -> Result[@types.ObjectMetadata, String]
+#deprecated
+pub fn Container::to_repr(Self) -> @debug.Repr
+pub fn Container::write_data(Self, String, @types.OutgoingValue) -> Result[Unit, String]
 
 // Type aliases
 
 // Traits
-

@@ -1,23 +1,23 @@
-// Generated using `moon info`, DON'T EDIT IT
-package "peter-jerry-ye/golem/interface/wasi/blobstore/blobstore"
+// Generated file, DON'T EDIT IT
+package "moonbit-community/golem_demo/interface/wasi/blobstore/blobstore"
 
-import(
-  "peter-jerry-ye/golem/interface/wasi/blobstore/container"
-  "peter-jerry-ye/golem/interface/wasi/blobstore/types"
-)
+import {
+  "moonbit-community/golem_demo/interface/wasi/blobstore/container",
+  "moonbit-community/golem_demo/interface/wasi/blobstore/types",
+}
 
 // Values
-fn container_exists(String) -> Result[Bool, String]
+pub fn container_exists(String) -> Result[Bool, String]
 
-fn copy_object(@types.ObjectId, @types.ObjectId) -> Result[Unit, String]
+pub fn copy_object(@types.ObjectId, @types.ObjectId) -> Result[Unit, String]
 
-fn create_container(String) -> Result[@container.Container, String]
+pub fn create_container(String) -> Result[@container.Container, String]
 
-fn delete_container(String) -> Result[Unit, String]
+pub fn delete_container(String) -> Result[Unit, String]
 
-fn get_container(String) -> Result[@container.Container, String]
+pub fn get_container(String) -> Result[@container.Container, String]
 
-fn move_object(@types.ObjectId, @types.ObjectId) -> Result[Unit, String]
+pub fn move_object(@types.ObjectId, @types.ObjectId) -> Result[Unit, String]
 
 // Errors
 
@@ -26,4 +26,3 @@ fn move_object(@types.ObjectId, @types.ObjectId) -> Result[Unit, String]
 // Type aliases
 
 // Traits
-

@@ -1,78 +1,93 @@
-// Generated using `moon info`, DON'T EDIT IT
-package "peter-jerry-ye/golem/interface/wasi/keyvalue/cache"
+// Generated file, DON'T EDIT IT
+package "moonbit-community/golem_demo/interface/wasi/keyvalue/cache"
 
-import(
-  "peter-jerry-ye/golem/interface/wasi/io/poll"
-  "peter-jerry-ye/golem/interface/wasi/keyvalue/types"
-  "peter-jerry-ye/golem/interface/wasi/keyvalue/wasiKeyvalueError"
-)
+import {
+  "moonbit-community/golem_demo/interface/wasi/keyvalue/types",
+  "moonbit-community/golem_demo/interface/wasi/keyvalue/wasi-keyvalue-error",
+  "moonbitlang/core/debug",
+}
 
 // Values
-fn delete(String) -> FutureResult
+pub fn delete(String) -> FutureResult
 
-fn exists(String) -> FutureExistsResult
+pub fn exists(String) -> FutureExistsResult
 
-fn get(String) -> FutureGetResult
+pub fn get(String) -> FutureGetResult
 
-fn get_or_set(String) -> FutureGetOrSetResult
+pub fn get_or_set(String) -> FutureGetOrSetResult
 
-fn set(String, @types.OutgoingValue, UInt?) -> FutureResult
+pub fn set(String, @types.OutgoingValue, UInt32?) -> FutureResult
 
 // Errors
 
 // Types and methods
-pub(all) struct FutureExistsResult(Int)
-fn FutureExistsResult::drop(Self) -> Unit
-fn FutureExistsResult::future_exists_result_get(Self) -> Result[Bool, @wasiKeyvalueError.Error_]?
+#derive(Eq, @debug.Debug)
+pub(all) struct FutureExistsResult(Int32)
+pub fn FutureExistsResult::drop(Self) -> Unit
 #deprecated
-fn FutureExistsResult::inner(Self) -> Int
-fn FutureExistsResult::listen_to_future_exists_result(Self) -> @poll.Pollable
-impl Eq for FutureExistsResult
-impl Show for FutureExistsResult
-
-pub(all) struct FutureGetOrSetResult(Int)
-fn FutureGetOrSetResult::drop(Self) -> Unit
-fn FutureGetOrSetResult::future_get_or_set_result_get(Self) -> Result[GetOrSetEntry, @wasiKeyvalueError.Error_]?
+pub fn FutureExistsResult::equal(Self, Self) -> Bool
+pub async fn FutureExistsResult::get(Self) -> Result[Bool, @wasi-keyvalue-error.Error_]
 #deprecated
-fn FutureGetOrSetResult::inner(Self) -> Int
-fn FutureGetOrSetResult::listen_to_future_get_or_set_result(Self) -> @poll.Pollable
-impl Eq for FutureGetOrSetResult
-impl Show for FutureGetOrSetResult
-
-pub(all) struct FutureGetResult(Int)
-fn FutureGetResult::drop(Self) -> Unit
-fn FutureGetResult::future_get_result_get(Self) -> Result[@types.IncomingValue?, @wasiKeyvalueError.Error_]?
+pub fn FutureExistsResult::not_equal(Self, Self) -> Bool
 #deprecated
-fn FutureGetResult::inner(Self) -> Int
-fn FutureGetResult::listen_to_future_get_result(Self) -> @poll.Pollable
-impl Eq for FutureGetResult
-impl Show for FutureGetResult
+pub fn FutureExistsResult::to_repr(Self) -> @debug.Repr
 
-pub(all) struct FutureResult(Int)
-fn FutureResult::drop(Self) -> Unit
-fn FutureResult::future_result_get(Self) -> Result[Unit, @wasiKeyvalueError.Error_]?
+#derive(Eq, @debug.Debug)
+pub(all) struct FutureGetOrSetResult(Int32)
+pub fn FutureGetOrSetResult::drop(Self) -> Unit
 #deprecated
-fn FutureResult::inner(Self) -> Int
-fn FutureResult::listen_to_future_result(Self) -> @poll.Pollable
-impl Eq for FutureResult
-impl Show for FutureResult
+pub fn FutureGetOrSetResult::equal(Self, Self) -> Bool
+pub async fn FutureGetOrSetResult::get(Self) -> Result[GetOrSetEntry, @wasi-keyvalue-error.Error_]
+#deprecated
+pub fn FutureGetOrSetResult::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn FutureGetOrSetResult::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
+pub(all) struct FutureGetResult(Int32)
+pub fn FutureGetResult::drop(Self) -> Unit
+#deprecated
+pub fn FutureGetResult::equal(Self, Self) -> Bool
+pub async fn FutureGetResult::get(Self) -> Result[@types.IncomingValue?, @wasi-keyvalue-error.Error_]
+#deprecated
+pub fn FutureGetResult::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn FutureGetResult::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct FutureResult(Int32)
+pub fn FutureResult::drop(Self) -> Unit
+#deprecated
+pub fn FutureResult::equal(Self, Self) -> Bool
+pub async fn FutureResult::get(Self) -> Result[Unit, @wasi-keyvalue-error.Error_]
+#deprecated
+pub fn FutureResult::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn FutureResult::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
 pub(all) enum GetOrSetEntry {
   Occupied(@types.IncomingValue)
   Vacant(Vacancy)
 }
-impl Eq for GetOrSetEntry
-impl Show for GetOrSetEntry
-
-pub(all) struct Vacancy(Int)
-fn Vacancy::drop(Self) -> Unit
 #deprecated
-fn Vacancy::inner(Self) -> Int
-fn Vacancy::vacancy_fill(Self, UInt?) -> @types.OutgoingValue
-impl Eq for Vacancy
-impl Show for Vacancy
+pub fn GetOrSetEntry::equal(Self, Self) -> Bool
+#deprecated
+pub fn GetOrSetEntry::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn GetOrSetEntry::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Vacancy(Int32)
+pub fn Vacancy::drop(Self) -> Unit
+#deprecated
+pub fn Vacancy::equal(Self, Self) -> Bool
+#deprecated
+pub fn Vacancy::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn Vacancy::to_repr(Self) -> @debug.Repr
+pub fn Vacancy::vacancy_fill(Self, UInt32?) -> @types.OutgoingValue
 
 // Type aliases
 
 // Traits
-

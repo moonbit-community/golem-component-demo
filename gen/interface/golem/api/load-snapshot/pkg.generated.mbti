@@ -1,0 +1,18 @@
+// Generated file, DON'T EDIT IT
+package "moonbit-community/golem_demo/gen/interface/golem/api/load-snapshot"
+
+import {
+  "moonbit-community/golem_demo/async-core",
+  "moonbit-community/golem_demo/interface/golem/api/host",
+}
+
+// Values
+pub async fn load(@host.Snapshot, @async-core.TaskGroup[Unit]) -> Result[Unit, String]
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

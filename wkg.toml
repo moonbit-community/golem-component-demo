@@ -1,0 +1,2 @@
+[overrides]
+"golem:api" = { path = "_build/golem.wit" }

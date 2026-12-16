@@ -1,0 +1,143 @@
+// Generated file, DON'T EDIT IT
+package "moonbit-community/golem_demo/interface/golem/permissions/types"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn expires_at(@moonbit-community/golem_demo/interface/golem/core/types.PermissionCard) -> Timestamp?
+
+pub fn id(@moonbit-community/golem_demo/interface/golem/core/types.PermissionCard) -> @moonbit-community/golem_demo/interface/golem/core/types.CardId
+
+pub fn parents(@moonbit-community/golem_demo/interface/golem/core/types.PermissionCard) -> Array[@moonbit-community/golem_demo/interface/golem/core/types.CardId]
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub(all) suberror PermissionError {
+  NotPermitted(String)
+  LowerBoundTooBroad(String)
+  UpperBoundTooBroad(String)
+  WalletMultiSourceRequired(String)
+  CardRevoked(String)
+  CardExpired(String)
+  InstallRecipientMismatch(String)
+  UnknownResourceClass(String)
+  InvalidPattern(String)
+  InvalidVerb(String)
+  InvalidOwner(String)
+  InvalidRecipient(String)
+}
+#deprecated
+pub fn PermissionError::equal(Self, Self) -> Bool
+#deprecated
+pub fn PermissionError::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn PermissionError::to_repr(Self) -> @debug.Repr
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct CardView {
+  lower_positive : Array[PatternGrant]
+  lower_negative : Array[PatternGrant]
+  upper_positive : Array[PatternGrant]
+  upper_negative : Array[PatternGrant]
+}
+#deprecated
+pub fn CardView::equal(Self, Self) -> Bool
+#deprecated
+pub fn CardView::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn CardView::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Duration {
+  iso_8601 : String
+}
+#deprecated
+pub fn Duration::equal(Self, Self) -> Bool
+#deprecated
+pub fn Duration::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn Duration::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Holder {
+  Account(@moonbit-community/golem_demo/interface/golem/core/types.Uuid)
+  App(@moonbit-community/golem_demo/interface/golem/core/types.Uuid)
+  Agent(@moonbit-community/golem_demo/interface/golem/core/types.AgentId)
+}
+#deprecated
+pub fn Holder::equal(Self, Self) -> Bool
+#deprecated
+pub fn Holder::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn Holder::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PatternGrant {
+  class : String
+  owner : String
+  recipient : String
+  verb : String
+  resource_id : String
+}
+#deprecated
+pub fn PatternGrant::equal(Self, Self) -> Bool
+#deprecated
+pub fn PatternGrant::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn PatternGrant::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum PersistentCard {
+  Concrete(@moonbit-community/golem_demo/interface/golem/core/types.PermissionCard)
+  Template(@moonbit-community/golem_demo/interface/golem/core/types.PermissionCard)
+}
+#deprecated
+pub fn PersistentCard::equal(Self, Self) -> Bool
+#deprecated
+pub fn PersistentCard::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn PersistentCard::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Timestamp {
+  seconds : Int64
+  nanoseconds : UInt32
+}
+#deprecated
+pub fn Timestamp::equal(Self, Self) -> Bool
+#deprecated
+pub fn Timestamp::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn Timestamp::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum WalletCard {
+  Concrete(@moonbit-community/golem_demo/interface/golem/core/types.PermissionCard)
+  Template(@moonbit-community/golem_demo/interface/golem/core/types.PermissionCard)
+  Scope(@moonbit-community/golem_demo/interface/golem/core/types.PermissionCard)
+}
+#deprecated
+pub fn WalletCard::equal(Self, Self) -> Bool
+#deprecated
+pub fn WalletCard::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn WalletCard::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct WalletVersionToken {
+  wallet_id_hash : FixedArray[Byte]
+  generation : UInt64
+}
+#deprecated
+pub fn WalletVersionToken::equal(Self, Self) -> Bool
+#deprecated
+pub fn WalletVersionToken::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn WalletVersionToken::to_repr(Self) -> @debug.Repr
+
+// Type aliases
+
+// Traits

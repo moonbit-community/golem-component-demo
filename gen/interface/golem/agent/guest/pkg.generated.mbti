@@ -1,0 +1,25 @@
+// Generated file, DON'T EDIT IT
+package "moonbit-community/golem_demo/gen/interface/golem/agent/guest"
+
+import {
+  "moonbit-community/golem_demo/async-core",
+  "moonbit-community/golem_demo/interface/golem/agent/common",
+  "moonbit-community/golem_demo/interface/golem/core/types",
+}
+
+// Values
+pub fn discover_agent_types() -> Result[Array[@common.AgentType], @common.AgentError]
+
+pub fn get_definition() -> @common.AgentType
+
+pub async fn initialize(String, @types.SchemaValueTree, @common.Principal, @async-core.TaskGroup[Unit]) -> Result[Unit, @common.AgentError]
+
+pub async fn invoke(String, @types.SchemaValueTree, @common.Principal, @async-core.TaskGroup[Unit]) -> Result[@types.SchemaValueTree?, @common.AgentError]
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

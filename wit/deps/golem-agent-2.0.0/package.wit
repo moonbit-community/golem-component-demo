@@ -1,0 +1,625 @@
+package golem:agent@2.0.0;
+
+interface common {
+  use golem:core/types@2.0.0.{schema-graph, type-node-index, typed-schema-value, metadata-envelope, agent-id, account-id, component-id};
+  use wasi:clocks/types@0.3.0.{duration};
+
+  enum agent-mode {
+    durable,
+    ephemeral,
+  }
+
+  enum agent-type-kind {
+    regular,
+    http-router,
+  }
+
+  enum auto-injected-kind {
+    principal,
+  }
+
+  variant field-source {
+    user-supplied,
+    auto-injected(auto-injected-kind),
+  }
+
+  record named-field {
+    name: string,
+    source: field-source,
+    /// Index into the owning agent-type / dependency `schema` graph.
+    schema: type-node-index,
+    metadata: metadata-envelope,
+  }
+
+  /// Ordered, named input parameters with per-field source annotation.
+  variant input-schema {
+    parameters(list<named-field>),
+  }
+
+  /// Output is either unit (no value) or a single value of the given type.
+  variant output-schema {
+    unit,
+    /// Index into the owning agent-type / dependency `schema` graph.
+    single(type-node-index),
+  }
+
+  variant cache-policy {
+    no-cache,
+    until-write,
+    ttl(duration),
+  }
+
+  record read-only-config {
+    cache-policy: cache-policy,
+    uses-principal: bool,
+  }
+
+  record phantom-id-binding-details {
+    name: string,
+    optional: bool,
+  }
+
+  variant phantom-id-binding {
+    path(phantom-id-binding-details),
+    query(phantom-id-binding-details),
+  }
+
+  record file-response-header {
+    name: string,
+    value: string,
+  }
+
+  record exact-file-mapping {
+    public-path: list<string>,
+    file-path: string,
+  }
+
+  record subtree-file-mapping {
+    public-prefix: list<string>,
+    filesystem-root: string,
+  }
+
+  variant file-mapping {
+    exact(exact-file-mapping),
+    subtree(subtree-file-mapping),
+  }
+
+  record cors-options {
+    allowed-patterns: list<string>,
+  }
+
+  variant durable-stream-slot-source {
+    input(string),
+    output(string),
+  }
+
+  record durable-stream-slot-options {
+    source: durable-stream-slot-source,
+    name: option<string>,
+    content-type: option<string>,
+  }
+
+  record durable-stream-route-load-options {
+    max-concurrent-readers-per-stream: option<u32>,
+    max-append-requests-per-second-per-stream: option<u32>,
+  }
+
+  record durable-stream-route-options {
+    slots: list<durable-stream-slot-options>,
+    allow-external-writes: option<bool>,
+    allow-stream-delete: option<bool>,
+    allow-invocation-delete: option<bool>,
+    load: option<durable-stream-route-load-options>,
+  }
+
+  variant http-method {
+    get,
+    head,
+    post,
+    put,
+    delete,
+    connect,
+    options,
+    trace,
+    patch,
+    custom(string),
+    any,
+  }
+
+  enum system-variable {
+    agent-type,
+    agent-version,
+  }
+
+  record path-variable {
+    variable-name: string,
+  }
+
+  variant path-segment {
+    literal(string),
+    system-variable(system-variable),
+    path-variable(path-variable),
+    /// only allowed as the last segment
+    remaining-path-variable(path-variable),
+  }
+
+  record header-variable {
+    header-name: string,
+    variable-name: string,
+  }
+
+  record query-variable {
+    query-param-name: string,
+    variable-name: string,
+  }
+
+  record auth-details {
+    required: bool,
+  }
+
+  record http-mount-details {
+    path-prefix: list<path-segment>,
+    auth-details: option<auth-details>,
+    phantom-agent: bool,
+    phantom-id-binding: option<phantom-id-binding>,
+    cors-options: cors-options,
+    webhook-suffix: list<path-segment>,
+    static-bindings: list<file-mapping>,
+    filesystem-bindings: list<file-mapping>,
+    /// Additional response headers for files served by static-bindings or filesystem-bindings.
+    file-response-headers: list<file-response-header>,
+    /// The name of a parameterless router method that returns the OpenAPI document as a string.
+    openapi-provider-method: option<string>,
+  }
+
+  record http-endpoint-details {
+    http-method: http-method,
+    path-suffix: list<path-segment>,
+    header-vars: list<header-variable>,
+    query-vars: list<query-variable>,
+    auth-details: option<auth-details>,
+    cors-options: cors-options,
+    durable-streams: option<durable-stream-route-options>,
+  }
+
+  record agent-method {
+    name: string,
+    description: string,
+    http-endpoint: list<http-endpoint-details>,
+    prompt-hint: option<string>,
+    input-schema: input-schema,
+    output-schema: output-schema,
+    read-only: option<read-only-config>,
+  }
+
+  record oidc-principal {
+    sub: string,
+    issuer: string,
+    email: option<string>,
+    name: option<string>,
+    email-verified: option<bool>,
+    given-name: option<string>,
+    family-name: option<string>,
+    picture: option<string>,
+    preferred-username: option<string>,
+    claims: string,
+  }
+
+  record agent-principal {
+    agent-id: agent-id,
+  }
+
+  record golem-user-principal {
+    account-id: account-id,
+  }
+
+  variant principal {
+    oidc(oidc-principal),
+    agent(agent-principal),
+    golem-user(golem-user-principal),
+    anonymous,
+  }
+
+  record agent-constructor {
+    name: option<string>,
+    description: string,
+    prompt-hint: option<string>,
+    input-schema: input-schema,
+  }
+
+  /// Dependent agent type. All schema roots inside it resolve against its own
+  /// `schema`, not against the parent agent-type's graph.
+  record agent-dependency {
+    type-name: string,
+    description: option<string>,
+    schema: schema-graph,
+    %constructor: agent-constructor,
+    methods: list<agent-method>,
+  }
+
+  variant snapshotting-config {
+    default,
+    /// current default in the server
+    periodic(duration),
+    every-n-invocation(u16),
+  }
+
+  variant snapshotting {
+    disabled,
+    enabled(snapshotting-config),
+  }
+
+  enum agent-config-source {
+    local,
+    secret,
+  }
+
+  record agent-config-declaration {
+    source: agent-config-source,
+    path: list<string>,
+    /// Index into the owning agent-type `schema` graph.
+    value-type: type-node-index,
+  }
+
+  /// Full agent type declaration.
+  ///
+  /// `schema` is the per-agent type-node pool. Constructor / method / config
+  /// schema roots below are `type-node-index` values into `schema`. The
+  /// `schema.root` field is a structurally-required placeholder and is not the
+  /// semantic root of the agent type.
+  record agent-type {
+    type-name: string,
+    kind: agent-type-kind,
+    description: string,
+    source-language: string,
+    schema: schema-graph,
+    %constructor: agent-constructor,
+    methods: list<agent-method>,
+    dependencies: list<agent-dependency>,
+    mode: agent-mode,
+    http-mount: option<http-mount-details>,
+    snapshotting: snapshotting,
+    config: list<agent-config-declaration>,
+  }
+
+  /// Associates an agent type with a component that implements it
+  record registered-agent-type {
+    agent-type: agent-type,
+    implemented-by: component-id,
+  }
+
+  record typed-agent-config-value {
+    path: list<string>,
+    value: typed-schema-value,
+  }
+
+  /// Agent-level failures
+  variant agent-error {
+    invalid-input(string),
+    invalid-method(string),
+    invalid-type(string),
+    invalid-agent-id(string),
+    custom-error(typed-schema-value),
+  }
+}
+
+/// External Durable Streams descriptors are recorded when resources are created.
+/// Callers own checkpoints, buffered items, producer progress and retries.
+interface durable-streams {
+  use golem:core/types@2.0.0.{secret};
+
+  enum durable-stream-mode {
+    json,
+    bytes,
+  }
+
+  enum durable-stream-transport {
+    catch-up,
+    long-poll,
+    sse,
+  }
+
+  /// Both values are server-generated opaque tokens, not Golem stream offsets.
+  record durable-stream-checkpoint {
+    offset: string,
+    cursor: option<string>,
+  }
+
+  record durable-stream-reader-options {
+    url: string,
+    mode: durable-stream-mode,
+    /// Whole-attempt deadline, in milliseconds, from 1 through 300000.
+    timeout-ms: u64,
+  }
+
+  record durable-stream-read-request {
+    checkpoint: durable-stream-checkpoint,
+    transport: durable-stream-transport,
+    /// Pin the original stream media type after the initial catch-up read.
+    /// Required for SSE, whose HTTP media type is text/event-stream.
+    content-type: option<string>,
+  }
+
+  /// A complete HTTP body or SSE data/control pair. Empty is not EOF unless closed.
+  record durable-stream-batch {
+    payload: list<u8>,
+    content-type: string,
+    next: durable-stream-checkpoint,
+    up-to-date: bool,
+    closed: bool,
+  }
+
+  record durable-stream-writer-options {
+    url: string,
+    content-type: string,
+    producer-id: string,
+    producer-epoch: u64,
+    /// Whole-attempt deadline, in milliseconds, from 1 through 300000.
+    timeout-ms: u64,
+  }
+
+  variant durable-stream-append-payload {
+    /// Individually encoded complete JSON values; the host frames the outer array.
+    json(list<string>),
+    bytes(list<u8>),
+  }
+
+  record durable-stream-append-request {
+    payload: durable-stream-append-payload,
+    sequence: u64,
+    close: bool,
+  }
+
+  record durable-stream-append-receipt {
+    /// Duplicate acknowledgements may omit the offset.
+    next-offset: option<string>,
+    epoch: u64,
+    sequence: u64,
+    closed: bool,
+  }
+
+  enum durable-stream-error-kind {
+    invalid-request,
+    permission-denied,
+    not-found,
+    gone,
+    closed,
+    sequence-conflict,
+    fenced,
+    producer-diverged,
+    protocol-error,
+    payload-too-large,
+    timeout,
+    transport,
+    rate-limited,
+    unavailable,
+  }
+
+  record durable-stream-error {
+    kind: durable-stream-error-kind,
+    message: string,
+    retry-after-ms: option<u64>,
+    producer-epoch: option<u64>,
+    expected-sequence: option<u64>,
+  }
+
+  /// Immutable read descriptor. Construction records no HTTP effect and captures
+  /// the secret's pinned identity, not its plaintext or the borrowed handle.
+  resource durable-stream-reader {
+    constructor(options: durable-stream-reader-options, auth: option<borrow<secret>>);
+    /// One protocol attempt. Replay returns the recorded batch without HTTP.
+    read: async func(request: durable-stream-read-request) -> result<durable-stream-batch, durable-stream-error>;
+  }
+
+  /// Immutable writer descriptor. The caller owns sequence progress and pending
+  /// append state; retaining this resource does not advance either automatically.
+  resource durable-stream-writer {
+    constructor(options: durable-stream-writer-options, auth: option<borrow<secret>>);
+    /// One protocol-idempotent attempt. Retry the identical sequence, body and close flag.
+    append: async func(request: durable-stream-append-request) -> result<durable-stream-append-receipt, durable-stream-error>;
+  }
+}
+
+interface guest {
+  use golem:core/types@2.0.0.{schema-value-tree};
+  use common.{agent-error, agent-type, principal};
+
+  /// Initializes the agent of a given type with the given constructor parameters.
+  /// If called a second time, it fails.
+  ///
+  /// `input` is a value tree whose root encodes the constructor's parameter
+  /// list (one record field per declared `named-field`, in declaration order).
+  /// The guest interprets it against its own constructor `input-schema`.
+  initialize: async func(agent-type: string, input: schema-value-tree, principal: principal) -> result<_, agent-error>;
+
+  /// Invokes an agent. If create was not called before, it fails.
+  ///
+  /// `input` is a value tree whose root encodes the method's parameter list.
+  /// Streams are represented recursively by `stream-value` nodes. The result
+  /// is `none` when the method's `output-schema` is `unit`, and `some(value)`
+  /// for a `single` output.
+  invoke: async func(method-name: string, input: schema-value-tree, principal: principal) -> result<option<schema-value-tree>, agent-error>;
+
+  /// Gets the agent type. If create was not called before, it fails
+  get-definition: func() -> agent-type;
+
+  /// Gets the agent types defined by this component
+  discover-agent-types: func() -> result<list<agent-type>, agent-error>;
+}
+
+interface host {
+  use golem:core/types@2.0.0.{uuid, promise-id, schema-graph, schema-value-tree, typed-schema-value, permission-card};
+  use wasi:clocks/system-clock@0.3.0.{instant as datetime};
+  use common.{agent-error, agent-type, registered-agent-type, typed-agent-config-value};
+
+  /// Creates a webhook that can be used to integrate with webhook driven apis.
+  /// When the created url is called with a post request, the provided promise-id is completed with the body of the post request.
+  /// Note the following behaviours:
+  /// * Only agents whoose agent types are _currently_ deployed via an http api are allowed to create a webhook. Calling this function while the agent
+  ///    is not deployed via an http api will trap.
+  /// * Only the agent type that created the promise is allowed to create a webhook for it. Using this host function
+  ///   from a different agent type will trap.
+  variant webhook-error {
+    permission-denied,
+    internal-error(string),
+  }
+
+  /// Possible failures of an RPC call
+  variant rpc-error {
+    /// Protocol level error
+    protocol-error(string),
+    /// Access denied
+    denied(string),
+    /// Target agent or function not found
+    not-found(string),
+    /// Internal error on the remote side
+    remote-internal-error(string),
+    /// The remote endpoint returned an agent-domain error
+    remote-agent-error(agent-error),
+  }
+
+  /// Final identity allocated for one remote invocation. For an ephemeral
+  /// target, `agent-id` contains the generated one-shot phantom ID.
+  record invocation-metadata {
+    agent-id: string,
+    idempotency-key: string,
+  }
+
+  /// Result of an awaited invocation together with its final identity.
+  record invocation-result-with-metadata {
+    metadata: invocation-metadata,
+    %result: option<schema-value-tree>,
+  }
+
+  /// Receipt returned when an invocation has been scheduled.
+  record scheduled-invocation-receipt {
+    metadata: invocation-metadata,
+  }
+
+  /// An RPC client for invoking remote agents
+  resource wasm-rpc {
+    /// Creates an RPC client connecting to the given target agent.
+    ///
+    /// `constructor` is a value tree whose root encodes the target agent
+    /// constructor's parameter list. This fail-fast form traps if the client
+    /// cannot be created and is intended for statically generated clients.
+    constructor(agent-type-name: string, %constructor: schema-value-tree, phantom-id: option<uuid>, agent-config: list<typed-agent-config-value>);
+    /// Creates an RPC client connecting to the given target agent.
+    ///
+    /// `constructor` is a value tree whose root encodes the target agent
+    /// constructor's parameter list. This fallible form returns an RPC error
+    /// if the client cannot be created and is intended for reflective and
+    /// other dynamic clients.
+    create: static func(agent-type-name: string, %constructor: schema-value-tree, phantom-id: option<uuid>, agent-config: list<typed-agent-config-value>) -> result<wasm-rpc, rpc-error>;
+    /// Invokes a remote method with the given parameters, and awaits the result.
+    ///
+    /// `input` encodes the method's parameter list. The returned result is
+    /// `none` for a `unit` output and `some(value)` for a `single` output.
+    invoke-and-await: func(method-name: string, input: schema-value-tree, scope-card: option<borrow<permission-card>>) -> result<invocation-result-with-metadata, rpc-error>;
+    /// Triggers the invocation of a remote method with the given parameters,
+    /// and returns its final identity immediately.
+    /// Scope lending is not supported: `scope-card` must be `none`.
+    invoke: func(method-name: string, input: schema-value-tree, scope-card: option<borrow<permission-card>>) -> result<invocation-metadata, rpc-error>;
+    /// Invokes a remote method with the given parameters, and returns a `future-invoke-result` value which can
+    /// be polled for the result together with the final invocation identity.
+    ///
+    /// With this function it is possible to call multiple (different) agents simultaneously.
+    async-invoke-and-await: func(method-name: string, input: schema-value-tree, scope-card: option<borrow<permission-card>>) -> async-invocation-with-metadata;
+    /// Schedules an invocation for later and returns its final identity.
+    /// Scope lending is not supported: `scope-card` must be `none`.
+    schedule-invocation: func(scheduled-time: datetime, method-name: string, input: schema-value-tree, scope-card: option<borrow<permission-card>>) -> result<scheduled-invocation-receipt, rpc-error>;
+    /// Schedules an invocation for later and returns its final identity and
+    /// cancellation capability. Call cancel on the returned resource to
+    /// cancel the invocation before the scheduled time.
+    /// Scope lending is not supported: `scope-card` must be `none`.
+    schedule-cancelable-invocation: func(scheduled-time: datetime, method-name: string, input: schema-value-tree, scope-card: option<borrow<permission-card>>) -> result<cancelable-scheduled-invocation-receipt, rpc-error>;
+  }
+
+  /// Represents an asynchronous invocation result
+  resource future-invoke-result {
+    /// Awaits the result of the invocation.
+    get: async func() -> result<option<schema-value-tree>, rpc-error>;
+    /// Best-effort attempt to cancel the remote invocation by idempotency key.
+    /// If the invocation has already started or completed, this is a no-op.
+    cancel: func();
+  }
+
+  /// Asynchronous invocation handle together with its final identity.
+  record async-invocation-with-metadata {
+    metadata: invocation-metadata,
+    %future: future-invoke-result,
+  }
+
+  /// Cancellation token for scheduled invocations
+  resource cancellation-token {
+    /// Cancel the scheduled invocation
+    cancel: func();
+  }
+
+  /// Receipt for a scheduled invocation that can still be cancelled.
+  record cancelable-scheduled-invocation-receipt {
+    metadata: invocation-metadata,
+    cancellation-token: cancellation-token,
+  }
+
+  /// Get the current value of the config key.
+  ///
+  /// The expected schema is a hint to the host what type of value is expected by the guest and can be used
+  /// by the host to automatically migrate config values to fit the expected schema.
+  ///
+  /// Only keys that are declared by the agent-type are allowed to be accessed. Trying
+  /// to access an undeclared key will trap, unless the expected type is an option. In that case
+  /// none is returned.
+  ///
+  /// Getting a local key will get values defined as part of the current
+  /// component revision + overrides declared during agent creation.
+  ///
+  /// Getting a shared key will get the current value of the key in the environment.
+  variant config-value-error {
+    permission-denied,
+  }
+
+  /// Gets all the registered agent types
+  get-all-agent-types: func() -> list<registered-agent-type>;
+
+  /// Get a specific registered agent type by name
+  get-agent-type: func(agent-type-name: string) -> option<registered-agent-type>;
+
+  /// Gets the registered agent type used by an existing agent, identified by its agent ID.
+  get-agent-type-by-agent-id: func(agent-id: string) -> option<registered-agent-type>;
+
+  /// Constructs a string agent-id from the agent type and its constructor parameters
+  /// and an optional phantom ID.
+  ///
+  /// `input` is a value tree whose root encodes the constructor's parameter list.
+  make-agent-id: func(agent-type-name: string, input: schema-value-tree, phantom-id: option<uuid>) -> result<string, agent-error>;
+
+  /// Parses an agent-id (created by `make-agent-id`) into an agent type name and its constructor parameters
+  /// and an optional phantom ID.
+  ///
+  /// The constructor parameters are returned as a self-contained typed value
+  /// (graph + value tree) so the receiver can interpret them without an
+  /// external schema registry.
+  parse-agent-id: func(agent-id: string) -> result<tuple<string, typed-schema-value, option<uuid>>, agent-error>;
+
+  create-webhook: func(promise-id: promise-id) -> result<string, webhook-error>;
+
+  get-config-value: func(key: list<string>, expected: schema-graph) -> result<schema-value-tree, config-value-error>;
+}
+
+world agent-guest {
+  import golem:core/types@2.0.0;
+  import golem:api/host@1.5.0;
+  import wasi:clocks/types@0.3.0;
+  import common;
+
+  export guest;
+}
+world agent-host {
+  import golem:core/types@2.0.0;
+  import wasi:clocks/types@0.3.0;
+  import wasi:clocks/system-clock@0.3.0;
+  import common;
+
+  export host;
+}

@@ -1,0 +1,7 @@
+import {
+  "moonbit-community/golem_demo/interface/golem/core/types",
+}
+
+pkgtype(kind: "executable")
+
+supported_targets = "wasm"

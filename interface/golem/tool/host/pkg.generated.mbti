@@ -1,0 +1,114 @@
+// Generated file, DON'T EDIT IT
+package "moonbit-community/golem_demo/interface/golem/tool/host"
+
+import {
+  "moonbit-community/golem_demo/async-core",
+  "moonbit-community/golem_demo/interface/golem/core/types",
+  "moonbit-community/golem_demo/interface/golem/tool/common",
+  "moonbit-community/golem_demo/interface/golem/tool/streams",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn create_output() -> (ToolOutput, @async-core.Stream[Result[FixedArray[Byte], @streams.ByteStreamFailure]])
+
+pub fn create_stdin() -> (ToolStdinWriter, ToolStdin, ToolStdinClosed)
+
+pub fn create_stdin_from_stream(@async-core.Stream[Result[FixedArray[Byte], @streams.ByteStreamFailure]]) -> ToolStdin
+
+pub fn get_all_tools() -> Array[RegisteredTool]
+
+pub async fn get_invoke_results(Array[FutureInvokeResult]) -> Array[Result[@common.InvocationResult, @types.ToolRpcError]]
+
+pub fn get_tool(String) -> RegisteredTool?
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct FutureInvokeResult(Int32)
+pub fn FutureInvokeResult::cancel(Self) -> Unit
+pub fn FutureInvokeResult::drop(Self) -> Unit
+#deprecated
+pub fn FutureInvokeResult::equal(Self, Self) -> Bool
+pub async fn FutureInvokeResult::get(Self) -> Result[@common.InvocationResult, @types.ToolRpcError]
+#deprecated
+pub fn FutureInvokeResult::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn FutureInvokeResult::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RegisteredTool {
+  lookup_name : String
+  definition : @common.Tool
+  implemented_by : @types.ComponentId
+}
+#deprecated
+pub fn RegisteredTool::equal(Self, Self) -> Bool
+#deprecated
+pub fn RegisteredTool::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn RegisteredTool::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ToolOutput(Int32)
+pub fn ToolOutput::drop(Self) -> Unit
+#deprecated
+pub fn ToolOutput::equal(Self, Self) -> Bool
+#deprecated
+pub fn ToolOutput::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn ToolOutput::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ToolRpc(Int32)
+pub fn ToolRpc::async_invoke_and_await(Self, Array[String], @types.TypedSchemaValue, ToolStdin?, ToolOutput?, ToolOutput?) -> FutureInvokeResult
+pub fn ToolRpc::create(String) -> Result[Self, @types.ToolRpcError]
+pub fn ToolRpc::drop(Self) -> Unit
+#deprecated
+pub fn ToolRpc::equal(Self, Self) -> Bool
+pub fn ToolRpc::invoke(Self, Array[String], @types.TypedSchemaValue, ToolStdin?) -> Result[Unit, @types.ToolRpcError]
+pub async fn ToolRpc::invoke_and_await(Self, Array[String], @types.TypedSchemaValue, ToolStdin?, ToolOutput?, ToolOutput?) -> Result[@common.InvocationResult, @types.ToolRpcError]
+#deprecated
+pub fn ToolRpc::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn ToolRpc::to_repr(Self) -> @debug.Repr
+pub fn ToolRpc::tool_rpc(String) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ToolStdin(Int32)
+pub fn ToolStdin::drop(Self) -> Unit
+#deprecated
+pub fn ToolStdin::equal(Self, Self) -> Bool
+#deprecated
+pub fn ToolStdin::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn ToolStdin::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ToolStdinClosed(Int32)
+pub fn ToolStdinClosed::drop(Self) -> Unit
+#deprecated
+pub fn ToolStdinClosed::equal(Self, Self) -> Bool
+#deprecated
+pub fn ToolStdinClosed::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn ToolStdinClosed::to_repr(Self) -> @debug.Repr
+pub async fn ToolStdinClosed::wait(Self) -> @streams.ByteStreamCloseCause
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ToolStdinWriter(Int32)
+pub fn ToolStdinWriter::drop(Self) -> Unit
+#deprecated
+pub fn ToolStdinWriter::equal(Self, Self) -> Bool
+pub async fn ToolStdinWriter::fail(Self, @streams.ByteStreamFailure) -> Result[Unit, @streams.StreamWriteError]
+pub async fn ToolStdinWriter::finish(Self) -> Result[Unit, @streams.StreamWriteError]
+#deprecated
+pub fn ToolStdinWriter::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn ToolStdinWriter::to_repr(Self) -> @debug.Repr
+pub async fn ToolStdinWriter::write(Self, FixedArray[Byte]) -> Result[Unit, @streams.StreamWriteError]
+
+// Type aliases
+
+// Traits

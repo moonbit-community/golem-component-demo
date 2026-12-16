@@ -1,81 +1,89 @@
-// Generated using `moon info`, DON'T EDIT IT
-package "peter-jerry-ye/golem/interface/golem/durability/durability"
+// Generated file, DON'T EDIT IT
+package "moonbit-community/golem_demo/interface/golem/durability/durability"
 
-import(
-  "peter-jerry-ye/golem/interface/golem/api/host"
-  "peter-jerry-ye/golem/interface/golem/api/oplog"
-  "peter-jerry-ye/golem/interface/golem/rpc/types"
-  "peter-jerry-ye/golem/interface/wasi/clocks/wallClock"
-  "peter-jerry-ye/golem/interface/wasi/io/poll"
-)
+import {
+  "moonbit-community/golem_demo/interface/golem/api/oplog",
+  "moonbit-community/golem_demo/interface/golem/core/types",
+  "moonbit-community/golem_demo/interface/wasi/clocks/system-clock",
+  "moonbitlang/core/debug",
+}
 
 // Values
-fn begin_durable_function(@oplog.WrappedFunctionType) -> UInt64
+pub fn begin_custom_durable_invocation(String, @types.TypedSchemaValue, @oplog.WrappedFunctionType) -> CustomDurableInvocation
 
-fn current_durable_execution_state() -> DurableExecutionState
+pub async fn begin_custom_durable_invocation_async(String, @types.TypedSchemaValue, @oplog.WrappedFunctionType) -> CustomDurableInvocation
 
-fn end_durable_function(@oplog.WrappedFunctionType, UInt64, Bool) -> Unit
+pub fn exchange_custom_invocation_context(CustomInvocationContext?) -> CustomInvocationContext
 
-fn observe_function_call(String, String) -> Unit
-
-fn persist_durable_function_invocation(String, FixedArray[Byte], FixedArray[Byte], @oplog.WrappedFunctionType) -> Unit
-
-fn persist_typed_durable_function_invocation(String, @types.ValueAndType, @types.ValueAndType, @oplog.WrappedFunctionType) -> Unit
-
-fn read_persisted_durable_function_invocation() -> PersistedDurableFunctionInvocation
-
-fn read_persisted_typed_durable_function_invocation() -> PersistedTypedDurableFunctionInvocation
+pub fn observe_function_call(String, String) -> Unit
 
 // Errors
 
 // Types and methods
-pub(all) struct DurableExecutionState {
-  is_live : Bool
-  persistence_level : @host.PersistenceLevel
+#derive(Eq, @debug.Debug)
+pub(all) enum CustomDurableInvocation {
+  Live(LiveCustomDurableInvocation)
+  Replayed(PersistedDurableFunctionInvocation)
 }
-impl Eq for DurableExecutionState
-impl Show for DurableExecutionState
-
-pub(all) struct LazyInitializedPollable(Int)
-fn LazyInitializedPollable::drop(Self) -> Unit
 #deprecated
-fn LazyInitializedPollable::inner(Self) -> Int
-fn LazyInitializedPollable::lazy_initialized_pollable() -> Self
-fn LazyInitializedPollable::set(Self, @poll.Pollable) -> Unit
-fn LazyInitializedPollable::subscribe(Self) -> @poll.Pollable
-impl Eq for LazyInitializedPollable
-impl Show for LazyInitializedPollable
+pub fn CustomDurableInvocation::equal(Self, Self) -> Bool
+#deprecated
+pub fn CustomDurableInvocation::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn CustomDurableInvocation::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
+pub(all) struct CustomInvocationContext(Int32)
+pub fn CustomInvocationContext::drop(Self) -> Unit
+#deprecated
+pub fn CustomInvocationContext::equal(Self, Self) -> Bool
+#deprecated
+pub fn CustomInvocationContext::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn CustomInvocationContext::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct LiveCustomDurableInvocation(Int32)
+pub fn LiveCustomDurableInvocation::drop(Self) -> Unit
+pub fn LiveCustomDurableInvocation::enter(Self) -> Unit
+#deprecated
+pub fn LiveCustomDurableInvocation::equal(Self, Self) -> Bool
+pub fn LiveCustomDurableInvocation::finish(Self, @types.TypedSchemaValue, Bool) -> Unit
+pub async fn LiveCustomDurableInvocation::finish_async(Self, @types.TypedSchemaValue, Bool) -> Unit
+#deprecated
+pub fn LiveCustomDurableInvocation::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn LiveCustomDurableInvocation::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
 pub(all) enum OplogEntryVersion {
   V1
   V2
 }
-fn OplogEntryVersion::from(Int) -> Self
-fn OplogEntryVersion::ordinal(Self) -> Int
-impl Eq for OplogEntryVersion
-impl Show for OplogEntryVersion
+#deprecated
+pub fn OplogEntryVersion::equal(Self, Self) -> Bool
+pub fn OplogEntryVersion::from(Int32) -> Self
+#deprecated
+pub fn OplogEntryVersion::not_equal(Self, Self) -> Bool
+pub fn OplogEntryVersion::ordinal(Self) -> Int32
+#deprecated
+pub fn OplogEntryVersion::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct PersistedDurableFunctionInvocation {
-  timestamp : @wallClock.Datetime
+  timestamp : @system-clock.Instant
   function_name : String
-  response : FixedArray[Byte]
+  response : @types.TypedSchemaValue
   function_type : @oplog.WrappedFunctionType
   entry_version : OplogEntryVersion
 }
-impl Eq for PersistedDurableFunctionInvocation
-impl Show for PersistedDurableFunctionInvocation
-
-pub(all) struct PersistedTypedDurableFunctionInvocation {
-  timestamp : @wallClock.Datetime
-  function_name : String
-  response : @types.ValueAndType
-  function_type : @oplog.WrappedFunctionType
-  entry_version : OplogEntryVersion
-}
-impl Eq for PersistedTypedDurableFunctionInvocation
-impl Show for PersistedTypedDurableFunctionInvocation
+#deprecated
+pub fn PersistedDurableFunctionInvocation::equal(Self, Self) -> Bool
+#deprecated
+pub fn PersistedDurableFunctionInvocation::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn PersistedDurableFunctionInvocation::to_repr(Self) -> @debug.Repr
 
 // Type aliases
 
 // Traits
-

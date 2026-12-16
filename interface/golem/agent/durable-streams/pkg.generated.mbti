@@ -1,0 +1,216 @@
+// Generated file, DON'T EDIT IT
+package "moonbit-community/golem_demo/interface/golem/agent/durable-streams"
+
+import {
+  "moonbit-community/golem_demo/interface/golem/core/types",
+  "moonbitlang/core/debug",
+}
+
+// Values
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub(all) suberror DurableStreamErrorKind {
+  INVALID_REQUEST
+  PERMISSION_DENIED
+  NOT_FOUND
+  GONE
+  CLOSED
+  SEQUENCE_CONFLICT
+  FENCED
+  PRODUCER_DIVERGED
+  PROTOCOL_ERROR
+  PAYLOAD_TOO_LARGE
+  TIMEOUT
+  TRANSPORT
+  RATE_LIMITED
+  UNAVAILABLE
+}
+#deprecated
+pub fn DurableStreamErrorKind::equal(Self, Self) -> Bool
+pub fn DurableStreamErrorKind::from(Int32) -> Self
+#deprecated
+pub fn DurableStreamErrorKind::not_equal(Self, Self) -> Bool
+pub fn DurableStreamErrorKind::ordinal(Self) -> Int32
+#deprecated
+pub fn DurableStreamErrorKind::to_repr(Self) -> @debug.Repr
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum DurableStreamAppendPayload {
+  Json(Array[String])
+  Bytes(FixedArray[Byte])
+}
+#deprecated
+pub fn DurableStreamAppendPayload::equal(Self, Self) -> Bool
+#deprecated
+pub fn DurableStreamAppendPayload::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn DurableStreamAppendPayload::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DurableStreamAppendReceipt {
+  next_offset : String?
+  epoch : UInt64
+  sequence : UInt64
+  closed : Bool
+}
+#deprecated
+pub fn DurableStreamAppendReceipt::equal(Self, Self) -> Bool
+#deprecated
+pub fn DurableStreamAppendReceipt::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn DurableStreamAppendReceipt::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DurableStreamAppendRequest {
+  payload : DurableStreamAppendPayload
+  sequence : UInt64
+  close : Bool
+}
+#deprecated
+pub fn DurableStreamAppendRequest::equal(Self, Self) -> Bool
+#deprecated
+pub fn DurableStreamAppendRequest::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn DurableStreamAppendRequest::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DurableStreamBatch {
+  payload : FixedArray[Byte]
+  content_type : String
+  next : DurableStreamCheckpoint
+  up_to_date : Bool
+  closed : Bool
+}
+#deprecated
+pub fn DurableStreamBatch::equal(Self, Self) -> Bool
+#deprecated
+pub fn DurableStreamBatch::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn DurableStreamBatch::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DurableStreamCheckpoint {
+  offset : String
+  cursor : String?
+}
+#deprecated
+pub fn DurableStreamCheckpoint::equal(Self, Self) -> Bool
+#deprecated
+pub fn DurableStreamCheckpoint::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn DurableStreamCheckpoint::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DurableStreamError {
+  kind : DurableStreamErrorKind
+  message : String
+  retry_after_ms : UInt64?
+  producer_epoch : UInt64?
+  expected_sequence : UInt64?
+}
+#deprecated
+pub fn DurableStreamError::equal(Self, Self) -> Bool
+#deprecated
+pub fn DurableStreamError::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn DurableStreamError::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum DurableStreamMode {
+  JSON
+  BYTES
+}
+#deprecated
+pub fn DurableStreamMode::equal(Self, Self) -> Bool
+pub fn DurableStreamMode::from(Int32) -> Self
+#deprecated
+pub fn DurableStreamMode::not_equal(Self, Self) -> Bool
+pub fn DurableStreamMode::ordinal(Self) -> Int32
+#deprecated
+pub fn DurableStreamMode::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DurableStreamReadRequest {
+  checkpoint : DurableStreamCheckpoint
+  transport : DurableStreamTransport
+  content_type : String?
+}
+#deprecated
+pub fn DurableStreamReadRequest::equal(Self, Self) -> Bool
+#deprecated
+pub fn DurableStreamReadRequest::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn DurableStreamReadRequest::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DurableStreamReader(Int32)
+pub fn DurableStreamReader::drop(Self) -> Unit
+pub fn DurableStreamReader::durable_stream_reader(DurableStreamReaderOptions, @types.Secret?) -> Self
+#deprecated
+pub fn DurableStreamReader::equal(Self, Self) -> Bool
+#deprecated
+pub fn DurableStreamReader::not_equal(Self, Self) -> Bool
+pub async fn DurableStreamReader::read(Self, DurableStreamReadRequest) -> Result[DurableStreamBatch, DurableStreamError]
+#deprecated
+pub fn DurableStreamReader::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DurableStreamReaderOptions {
+  url : String
+  mode : DurableStreamMode
+  timeout_ms : UInt64
+}
+#deprecated
+pub fn DurableStreamReaderOptions::equal(Self, Self) -> Bool
+#deprecated
+pub fn DurableStreamReaderOptions::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn DurableStreamReaderOptions::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum DurableStreamTransport {
+  CATCH_UP
+  LONG_POLL
+  SSE
+}
+#deprecated
+pub fn DurableStreamTransport::equal(Self, Self) -> Bool
+pub fn DurableStreamTransport::from(Int32) -> Self
+#deprecated
+pub fn DurableStreamTransport::not_equal(Self, Self) -> Bool
+pub fn DurableStreamTransport::ordinal(Self) -> Int32
+#deprecated
+pub fn DurableStreamTransport::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DurableStreamWriter(Int32)
+pub async fn DurableStreamWriter::append(Self, DurableStreamAppendRequest) -> Result[DurableStreamAppendReceipt, DurableStreamError]
+pub fn DurableStreamWriter::drop(Self) -> Unit
+pub fn DurableStreamWriter::durable_stream_writer(DurableStreamWriterOptions, @types.Secret?) -> Self
+#deprecated
+pub fn DurableStreamWriter::equal(Self, Self) -> Bool
+#deprecated
+pub fn DurableStreamWriter::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn DurableStreamWriter::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DurableStreamWriterOptions {
+  url : String
+  content_type : String
+  producer_id : String
+  producer_epoch : UInt64
+  timeout_ms : UInt64
+}
+#deprecated
+pub fn DurableStreamWriterOptions::equal(Self, Self) -> Bool
+#deprecated
+pub fn DurableStreamWriterOptions::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn DurableStreamWriterOptions::to_repr(Self) -> @debug.Repr
+
+// Type aliases
+
+// Traits

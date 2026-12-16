@@ -1,45 +1,54 @@
-// Generated using `moon info`, DON'T EDIT IT
-package "peter-jerry-ye/golem/interface/wasi/keyvalue/types"
+// Generated file, DON'T EDIT IT
+package "moonbit-community/golem_demo/interface/wasi/keyvalue/types"
 
-import(
-  "peter-jerry-ye/golem/interface/wasi/io/streams"
-  "peter-jerry-ye/golem/interface/wasi/keyvalue/wasiKeyvalueError"
-)
+import {
+  "moonbit-community/golem_demo/async-core",
+  "moonbit-community/golem_demo/interface/wasi/keyvalue/wasi-keyvalue-error",
+  "moonbitlang/core/debug",
+}
 
 // Values
 
 // Errors
 
 // Types and methods
-pub(all) struct Bucket(Int)
-fn Bucket::drop(Self) -> Unit
+#derive(Eq, @debug.Debug)
+pub(all) struct Bucket(Int32)
+pub fn Bucket::drop(Self) -> Unit
 #deprecated
-fn Bucket::inner(Self) -> Int
-fn Bucket::open_bucket(String) -> Result[Self, @wasiKeyvalueError.Error_]
-impl Eq for Bucket
-impl Show for Bucket
+pub fn Bucket::equal(Self, Self) -> Bool
+#deprecated
+pub fn Bucket::not_equal(Self, Self) -> Bool
+pub fn Bucket::open_bucket(String) -> Result[Self, @wasi-keyvalue-error.Error_]
+#deprecated
+pub fn Bucket::to_repr(Self) -> @debug.Repr
 
-pub(all) struct IncomingValue(Int)
-fn IncomingValue::drop(Self) -> Unit
-fn IncomingValue::incoming_value_consume_async(Self) -> Result[@streams.InputStream, @wasiKeyvalueError.Error_]
-fn IncomingValue::incoming_value_consume_sync(Self) -> Result[FixedArray[Byte], @wasiKeyvalueError.Error_]
-fn IncomingValue::incoming_value_size(Self) -> Result[UInt64, @wasiKeyvalueError.Error_]
+#derive(Eq, @debug.Debug)
+pub(all) struct IncomingValue(Int32)
+pub fn IncomingValue::drop(Self) -> Unit
 #deprecated
-fn IncomingValue::inner(Self) -> Int
-impl Eq for IncomingValue
-impl Show for IncomingValue
+pub fn IncomingValue::equal(Self, Self) -> Bool
+pub fn IncomingValue::incoming_value_consume_async(Self) -> Result[@async-core.Stream[Byte], @wasi-keyvalue-error.Error_]
+pub fn IncomingValue::incoming_value_consume_sync(Self) -> Result[FixedArray[Byte], @wasi-keyvalue-error.Error_]
+pub fn IncomingValue::incoming_value_size(Self) -> Result[UInt64, @wasi-keyvalue-error.Error_]
+#deprecated
+pub fn IncomingValue::not_equal(Self, Self) -> Bool
+#deprecated
+pub fn IncomingValue::to_repr(Self) -> @debug.Repr
 
-pub(all) struct OutgoingValue(Int)
-fn OutgoingValue::drop(Self) -> Unit
+#derive(Eq, @debug.Debug)
+pub(all) struct OutgoingValue(Int32)
+pub fn OutgoingValue::drop(Self) -> Unit
 #deprecated
-fn OutgoingValue::inner(Self) -> Int
-fn OutgoingValue::new_outgoing_value() -> Self
-fn OutgoingValue::outgoing_value_write_body_async(Self) -> Result[@streams.OutputStream, @wasiKeyvalueError.Error_]
-fn OutgoingValue::outgoing_value_write_body_sync(Self, FixedArray[Byte]) -> Result[Unit, @wasiKeyvalueError.Error_]
-impl Eq for OutgoingValue
-impl Show for OutgoingValue
+pub fn OutgoingValue::equal(Self, Self) -> Bool
+pub fn OutgoingValue::new_outgoing_value() -> Self
+#deprecated
+pub fn OutgoingValue::not_equal(Self, Self) -> Bool
+pub fn OutgoingValue::outgoing_value_write_body_async(Self, @async-core.Stream[Byte]) -> Result[Unit, @wasi-keyvalue-error.Error_]
+pub fn OutgoingValue::outgoing_value_write_body_sync(Self, FixedArray[Byte]) -> Result[Unit, @wasi-keyvalue-error.Error_]
+#deprecated
+pub fn OutgoingValue::to_repr(Self) -> @debug.Repr
 
 // Type aliases
 
 // Traits
-

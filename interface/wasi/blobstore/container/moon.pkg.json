@@ -1,1 +1,0 @@
-{ "import": [{ "path" : "peter-jerry-ye/golem/ffi", "alias" : "ffi" }, { "path" : "peter-jerry-ye/golem/interface/wasi/blobstore/types", "alias" : "types" }] }

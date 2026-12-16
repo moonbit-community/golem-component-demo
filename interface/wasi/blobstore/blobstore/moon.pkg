@@ -1,0 +1,6 @@
+import {
+  "moonbit-community/golem_demo/interface/wasi/blobstore/container",
+  "moonbit-community/golem_demo/interface/wasi/blobstore/types",
+}
+
+warnings = "-44"
